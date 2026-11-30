@@ -34,10 +34,10 @@ How to read each step:
 | [20](#step-20) | 24 Nov, 13:46 | One search, and brand prices | `8ad061c` |
 | [21](#step-21) | 24 Nov, 15:09 | Commit and push to GitHub | `8ad061c` |
 | [22](#step-22) | 24 Nov, 15:23 | README for general readers | `5a24372`, `a41e48a` |
-| [23](#step-23) | 26 Nov | Opening scene of floating pills | not committed yet |
-| [24](#step-24) | 26 Nov | Light and dark looks for the opening | not committed yet |
-| [25](#step-25) | 27 Nov | Molecule background on every page | not committed yet |
-| [26](#step-26) | 28 Nov | Light theme for the whole site | not committed yet |
+| [23](#step-23) | 26 Nov | Opening scene of floating pills | `c7acf42` |
+| [24](#step-24) | 26 Nov | Light and dark looks for the opening | `c7acf42` |
+| [25](#step-25) | 27 Nov | Molecule background on every page | `c7acf42` |
+| [26](#step-26) | 28 Nov | Light theme for the whole site | `c7acf42` |
 
 Steps 8 to 20 are all inside **one** commit, so Git alone cannot show them apart. These notes can.
 
