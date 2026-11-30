@@ -38,6 +38,10 @@ How to read each step:
 | [24](#step-24) | 26 Nov | Light and dark looks for the opening | `c7acf42` |
 | [25](#step-25) | 27 Nov | Molecule background on every page | `c7acf42` |
 | [26](#step-26) | 28 Nov | Light theme for the whole site | `c7acf42` |
+| [27](#step-27) | 30 Nov | Search shows only the salt you searched | `4e278bb` |
+| [28](#step-28) | 30 Nov | One name for each salt | `229d114` |
+| [29](#step-29) | 30 Nov | Read the official list again | `229d114` |
+| [30](#step-30) | 30 Nov | Commit and push | `229d114`, `4e278bb`, `c7acf42`, `44fe4ec` |
 
 Steps 8 to 20 are all inside **one** commit, so Git alone cannot show them apart. These notes can.
 
@@ -339,5 +343,51 @@ This is the biggest functional change.
 - **What changed:** the light background ([background.css](../css/background.css), `.site-bg-light`) and the theme script are on all three pages; the sun/moon button too ([themeToggle.js](../js/ui/themeToggle.js)). The molecules read their colours from CSS variables per theme. Text that sits straight on the background turns dark in light mode; cards and the navbar keep their colours.
 - **Checked:** dark mode is pixel-for-pixel the same as before on all three pages (below the top bar, which gained the button). In light mode, every text on the background reaches 4.5:1 contrast or more, on desktop and phone, on all three pages; switching fades instead of jumping and needs no reload; the choice carries between pages; high contrast still wins.
 - **Learn from it:** "it does not update" may not be the component you are looking at. Measure what the page actually does first.
+
+<a id="step-27"></a>
+## Step 27: Search shows only the salt you searched (30 Nov)
+
+- **You asked:** searching Paracetamol showed unrelated medicines. Match by the verified active salt, not by name similarity; tell single-salt medicines apart from combinations; fix the cause in the backend, not only the page. Test Paracetamol, paracetamol, PARACETAMOL, Crocin, Dolo 650, Ibuprofen, Cetirizine and xyzrandom123.
+- **The real cause:** not the page.
+  - A salt search also matched products whose *name* contained the word. 326 Jan Aushadhi products have salts that could not be read, so they could only match by name, and they showed under "Other listed products" next to plain paracetamol (for example an aceclofenac and trypsin combination).
+  - The API never said which results were the salt alone, so the page guessed from the number of salts.
+  - A misspelling fell back to loose name similarity: "crocine" returned amorolfine cream, pentazocine injection and an insulin cooling case.
+  - The import had kept 193 devices and foods (crutches, cooling cases, Chyawanprash) with their names as if they were ingredients.
+- **What changed:**
+  - [catalog.js](../server/catalog.js): a salt search returns only medicines whose listed composition contains the salt, plus brands whose own name you typed. Products that only mention it in their name are counted, not shown, and the page says how many. A medicine has a dosage form or a strength, so devices are never salts. A misspelling is read as the one closest real name, then searched by the same rules.
+  - [groups.js](../lib/pharma/groups.js): every result says whether it is the salt alone or a combination (`saltMatch`).
+  - [resultSections.js](../js/core/resultSections.js), [resultGroup.js](../js/ui/resultGroup.js): combinations are folded from that answer, and each group says "Single salt" or "Combination of 3 salts".
+  - Three spelling duplicates merged in Supabase, with your yes: Paracetamol/Acetaminophen, Nimesulid, Cetrizine.
+- **Checked:** on the live data, all eight searches plus misspellings: every result contains the searched salt, none appears twice, no combination is labelled as the salt alone, and xyzrandom123 finds nothing. In a browser, a saving was added to the basket and shown on the cart page.
+- **Learn from it:** "the name contains the word" is not "the medicine contains the salt". When a composition cannot be read, say so instead of guessing.
+
+<a id="step-28"></a>
+## Step 28: One name for each salt (30 Nov)
+
+- **You asked:** "merge the spelling duplicates too", then "merge others too".
+- **What changed:** aliases in [db/reference/ingredients.js](../db/reference/ingredients.js); `npm run db:reference` merged 31 more misspelt ingredients into the right salt (8, then 23), for example Glimipride → Glimepiride, Duloxetin → Duloxetine, Escitalopram Oxelate → Escitalopram, Dosulepin (or Dothiepin) → Dosulepin. Okacet 10 now matches the Jan Aushadhi cetirizine 10 mg generic.
+- **Kept apart on purpose:** S-amlodipine, dexchlorpheniramine, dihydralazine and dicloxacillin are different drugs; diclofenac diethylamine stays apart from diclofenac, because its strengths differ from the sodium salt's; plain "Isosorbide" could be the mononitrate or the dinitrate.
+- **Checked:** a dry run before each merge listed every change. Afterwards no misspelt ingredient was left, and a test keeps the look-alikes apart.
+- **Learn from it:** names that look alike are not always the same drug. Merge by meaning, list each one, and test the ones that must stay apart.
+
+<a id="step-29"></a>
+## Step 29: Read the official list again (30 Nov)
+
+- **You asked:** "fix the parser and prepare the re-read", then "APPROVE import 5 by swini lohani".
+- **What changed:**
+  - The parser ([composition.js](../lib/pharma/composition.js), [ingredients.js](../lib/pharma/ingredients.js), [forms.js](../lib/pharma/forms.js)) reads a second name in brackets as one salt ("Dicyclomine (Dicycloverine)"), drops labels like "(Vitamin B12)", and leaves dusting powder, mouth paint, shampoo, toothpaste, flavour words and pack volumes in brackets out of salt names.
+  - The import compares the salts themselves ([pmbi.js](../db/importers/pmbi.js)). Before, a salt read differently did not count as a change when the product states no strength.
+- **Your choice:** reject import #2 (the 24 Nov re-read) and stage one combined re-read. Import #4 was rejected too: it was staged before the import compared salts, so approving it would have left 7 products as they were. You approved import #5: 108 products changed, no prices, nothing removed.
+- **Caught before staging:** a first version dropped every volume, which turned "Liquid Paraffin 3.75ml and Milk of Magnesia 11.25ml" into nonsense. Now only a volume in brackets counts as a pack size.
+- **Checked:** every changed row was read before staging. After approval, all 2,453 Jan Aushadhi products match what the parser reads. Pan 20 mg now has its pantoprazole 20 mg generic, marked for checking against the strip.
+- **Learn from it:** check what an import really changes, row by row, not only its summary. An empty field hid seven changes.
+
+<a id="step-30"></a>
+## Step 30: Commit and push (30 Nov)
+
+- **You asked:** "commit the changes", "push the branch", "commit the landing page work too", then "push the branch" again.
+- **What changed:** `229d114` (reading the list) and `4e278bb` (search), each tested by itself in a clean copy; `c7acf42` (Steps 23 to 26) and `44fe4ec` (their commit in this log). All pushed to `cart-page`.
+- **Checked first:** no password or key in any file. Your molecule tests stayed out of the search commits, because they needed files that were not committed yet.
+- **Learn from it:** keep one piece of work per commit, and test each commit by itself, so it can be reviewed and undone on its own.
 
 Next: [05-BUGS-AND-DECISIONS.md](05-BUGS-AND-DECISIONS.md)
