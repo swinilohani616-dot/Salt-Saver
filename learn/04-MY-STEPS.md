@@ -34,6 +34,10 @@ How to read each step:
 | [20](#step-20) | 24 Nov, 13:46 | One search, and brand prices | `8ad061c` |
 | [21](#step-21) | 24 Nov, 15:09 | Commit and push to GitHub | `8ad061c` |
 | [22](#step-22) | 24 Nov, 15:23 | README for general readers | `5a24372`, `a41e48a` |
+| [23](#step-23) | 26 Nov | Opening scene of floating pills | not committed yet |
+| [24](#step-24) | 26 Nov | Light and dark looks for the opening | not committed yet |
+| [25](#step-25) | 27 Nov | Molecule background on every page | not committed yet |
+| [26](#step-26) | 28 Nov | Light theme for the whole site | not committed yet |
 
 Steps 8 to 20 are all inside **one** commit, so Git alone cannot show them apart. These notes can.
 
@@ -290,5 +294,50 @@ This is the biggest functional change.
 - **You asked:** a README "more professional and easily understandable not so much technical". Then: only new screenshots.
 - **What changed:** plain [README.md](../README.md), technical parts moved to [docs/DEVELOPER_GUIDE.md](../docs/DEVELOPER_GUIDE.md), new screenshots, `pharmacy-buyer.png` removed (nothing used it).
 - **Git:** `5a24372` (pull request #2), then `a41e48a`, which is **not pushed yet**.
+
+<a id="step-23"></a>
+## Step 23: Opening scene of floating pills (26 Nov)
+
+- **You asked:** a premium pharmaceutical opening. Many capsules and tablets float in soft colours; one becomes the focus, the view zooms in, it turns, and it moves down to the medicine search as the headline and search come into focus. Keep the brand, keep search and the basket working, respect reduced motion, change the existing capsule instead of rebuilding.
+- **Why:** "should feel like a premium AI-powered pharmaceutical website".
+- **Choice you made:** the search box at the end of the page was seven screens away, so the capsule had nowhere near to guide people to. You chose a **second search box under the headline** for the capsule to settle beside. The scroll story and the search at the end stay.
+- **What changed:**
+  - New [landingPills.js](../js/landingPills.js): the pale pills.
+  - [landing.js](../js/landing.js): the opening timeline, the resting spot beside the search box, both search boxes from one `mountSearch`.
+  - [index.html](../index.html), [landing.css](../css/landing.css): the headline search box; the parts that rise into place.
+- **Colours:** the brand is coral and bone on graphite. The coral capsule stays the only strong colour; the other pills are pearl, bone, mint (from the app's own mint), powder blue and pale teal.
+- **Limits:** on phones the capsule settles **above** the headline, because the copy fills the width. It cannot move down to the search box there without crossing the text.
+- **Learn from it:** before animating "towards" something, check where that thing is on the page.
+
+<a id="step-24"></a>
+## Step 24: Light and dark looks for the opening (26 Nov)
+
+- **You asked:** change the black background of the opening to "something professional and creative", only the opening, not the main website. Then, after seeing three rendered options: "both dark and light theme, give 1 and 2".
+- **Your choice:** **Clinical light** (porcelain white, soft mint and blue light) and **Molecule lab** (deep teal, film grain). Both carry a faint drawing of paracetamol, the salt in Crocin. You said no to **Aurora** (navy with pools of coloured light).
+- **My calls, which you approved in the design note:** the device's own light/dark setting decides at first; a sun/moon button switches, and the choice is remembered on that device. The opening fades into the dark page over the first screen of scrolling; in the light look the top bar and text turn dark-styled at the halfway point.
+- **What changed:** [openingBoot.js](../js/openingBoot.js), [core/openingTheme.js](../js/core/openingTheme.js), [molecule.svg](../css/molecule.svg), [landing.css](../css/landing.css), [landing.js](../js/landing.js), [index.html](../index.html). Design note: [docs/superpowers/specs/2026-11-26-opening-themes-design.md](../docs/superpowers/specs/2026-11-26-opening-themes-design.md).
+- **Found while building:** the old background glow never showed, because the page's body painted over it.
+- **Checked:** the search page, the basket page and the rest of the front page are pixel-for-pixel the same as before.
+- **Learn from it:** show real renders when the choice is about looks. Three pictures settled in one message what words could not.
+
+<a id="step-25"></a>
+## Step 25: Molecule background on every page (27 Nov)
+
+- **You asked:** keep the molecule background visible across the whole website, "from hero to footer", with slow floating atoms, shifting bonds, glowing pulses, occasional changes between molecules and gentle parallax. Keep everything else as it is; respect reduced motion; no heavy libraries.
+- **Why it used to disappear:** it was built to fade out after the opening, because in Step 24 you asked for the change to cover "the intro part, not the main website". This request reverses that.
+- **Your choice:** all three pages, with the search and basket pages calmer (dimmer, slower, no morphing) because they show dense cards and prices.
+- **What changed:** new [background.css](../css/background.css), [background.js](../js/background.js), [moleculeBackground.js](../js/ui/moleculeBackground.js), [molecules.js](../js/core/molecules.js); the three pages load them; the search and basket pages' background moved from `<body>` to `<html>`; the light opening now fades into teal instead of graphite.
+- **Molecules:** paracetamol (Crocin's salt), aspirin, metformin and ibuprofen, drawn as real skeletal formulas. Tests check the atom counts against the real formulas.
+- **Checked:** the drawing shows all the way down the front page and on the search and basket pages; clicks still reach the search box; no sideways scrolling on phone or desktop; still in reduced motion; hidden in high contrast and print; search and Add to basket still work; the light and dark opening checks from Step 24 still pass.
+- **Learn from it:** a background painted on `<body>` hides anything placed behind the page. Put the page colour on `<html>`.
+
+<a id="step-26"></a>
+## Step 26: Light theme for the whole site (28 Nov)
+
+- **You asked:** the molecule background should work in light mode too, "from hero to footer", with muted teal, blue-green and cyan strokes, the same animations, smooth switching without a reload, and dark mode exactly as it was.
+- **The real cause:** not the background component. Light mode itself stopped after half a screen on the front page (built in Step 24 for the opening only), and the search and basket pages had no light mode at all: the theme script was never loaded there and there was no button.
+- **What changed:** the light background ([background.css](../css/background.css), `.site-bg-light`) and the theme script are on all three pages; the sun/moon button too ([themeToggle.js](../js/ui/themeToggle.js)). The molecules read their colours from CSS variables per theme. Text that sits straight on the background turns dark in light mode; cards and the navbar keep their colours.
+- **Checked:** dark mode is pixel-for-pixel the same as before on all three pages (below the top bar, which gained the button). In light mode, every text on the background reaches 4.5:1 contrast or more, on desktop and phone, on all three pages; switching fades instead of jumping and needs no reload; the choice carries between pages; high contrast still wins.
+- **Learn from it:** "it does not update" may not be the component you are looking at. Measure what the page actually does first.
 
 Next: [05-BUGS-AND-DECISIONS.md](05-BUGS-AND-DECISIONS.md)

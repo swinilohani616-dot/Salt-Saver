@@ -59,10 +59,16 @@ SaltSaver is a **single-page, client-only static web app**. All logic runs in th
 
 ```
 saltsaver/
-├── index.html                 # Front page: scroll-driven 3D capsule (js/landing.js, css/landing.css);
-│                              #   search suggestions from /api/suggest, then search.html?q=…
+├── index.html                 # Front page: opening scene of floating pills, then a scroll-driven 3D
+│                              #   capsule (js/landing.js, js/landingPills.js, css/landing.css); light and
+│                              #   dark looks for the opening (js/openingBoot.js, css/molecule.svg); a search
+│                              #   box in the hero and one at the end, both with suggestions from
+│                              #   /api/suggest, then search.html?q=…
 ├── search.html                # Search page: navbar (with cart icon), search, results, print sheet
 ├── cart.html                  # Prescription Basket page (same navbar and store)
+│                              # All three pages share the light/dark theme and the animated molecule
+│                              #   background: js/openingBoot.js (theme before first paint), css/background.css,
+│                              #   js/background.js → js/ui/themeToggle.js + js/ui/moleculeBackground.js
 ├── css/
 │   ├── styles.css             # Theme tokens, large-type scale, high-contrast theme
 │   └── print.css              # @media print: shows only the savings sheet
@@ -77,6 +83,8 @@ saltsaver/
 │   │   ├── savings.js         # unitSaving(), savingPercent(), lineSaving(), basketSummary()
 │   │   ├── validate.js        # validateQuantity(), validateMedicine(), validateDb()
 │   │   ├── roles.js           # ROLES, can(role, capability) — PRD §4 matrix
+│   │   ├── openingTheme.js    # pickOpeningTheme(), openingFade() — front page light/dark opening
+│   │   ├── molecules.js       # MOLECULES (skeletal formulas), morphSources(), wrapOffset() — background drawing
 │   │   └── sanitize.js        # escapeHTML() (for the rare template string), formatINR()
 │   ├── services/
 │   │   ├── storage.js         # safeGet/safeSet + memory fallback on QuotaExceeded

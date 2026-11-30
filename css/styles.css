@@ -70,10 +70,12 @@
 
 html {
   font-size: calc(112.5% * var(--font-scale));
+  background: var(--ss-bg);
 }
 
+/* Transparent, so the site-wide molecule background (css/background.css) shows through. */
 body {
-  background: radial-gradient(70% 45% at 50% 0%, #18202a 0%, var(--ss-bg) 70%) no-repeat, var(--ss-bg);
+  background: transparent;
   color: var(--ss-ink);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
@@ -824,6 +826,50 @@ a {
   border-top: 1px solid var(--ss-line);
   padding-block: 1.5rem;
   color: var(--ss-muted);
+}
+
+/* ---------- Light theme (the sun/moon button) ----------
+ * js/openingBoot.js sets data-opening before the first paint; css/background.css switches the
+ * background. Here, only text that sits straight on the page background turns dark: cards,
+ * the navbar and high contrast keep their own colours, so the dark theme is unchanged. */
+:root {
+  --ss-on-page: var(--ss-ink);
+  --ss-on-page-muted: var(--ss-muted);
+}
+[data-opening='light']:not([data-contrast='high']) {
+  --ss-on-page: #0f1c26;
+  --ss-on-page-muted: #4a5865;
+  --ss-on-page-accent: #c43a2a;
+}
+[data-opening='light']:not([data-contrast='high']) :is(.search-hero h1, .page-header h1, .search-form > .form-label, .results-status, .group-title, .group-print, #example-chips > .me-1) {
+  color: var(--ss-on-page);
+  text-shadow: none;
+}
+[data-opening='light']:not([data-contrast='high']) :is(.search-hero .lead, .page-header .lead, #search-help, [data-page='search'] .safety-reminder, .group-facts, .group-label, .not-shown-note, .app-footer) {
+  color: var(--ss-on-page-muted);
+}
+[data-opening='light']:not([data-contrast='high']) :is(.back-link, .app-footer a) {
+  color: var(--ss-on-page-accent);
+}
+[data-opening='light']:not([data-contrast='high']) :is([data-page='search'] .safety-reminder, .app-footer) {
+  border-color: #c9d3dc;
+}
+.search-hero h1, .page-header h1, .search-hero .lead, .page-header .lead, .results-status, .group-title, .group-facts, .group-label, .not-shown-note, .app-footer, .back-link {
+  transition: color 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-hero h1, .page-header h1, .search-hero .lead, .page-header .lead, .results-status, .group-title, .group-facts, .group-label, .not-shown-note, .app-footer, .back-link {
+    transition: none;
+  }
+}
+
+/* The light/dark button shows what it switches to: the sun ("Light") in dark, the moon ("Dark") in light. */
+.theme-toggle .theme-moon,
+[data-opening='light'] .theme-toggle .theme-sun {
+  display: none;
+}
+[data-opening='light'] .theme-toggle .theme-moon {
+  display: inline;
 }
 
 /* ---------- High contrast theme ---------- */

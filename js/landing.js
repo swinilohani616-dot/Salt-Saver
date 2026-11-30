@@ -1,17 +1,24 @@
 /**
- * Front page (index.html): a scroll-driven 3D capsule that opens to reveal the search box.
+ * Front page (index.html): an opening scene of floating pills, then a scroll-driven 3D capsule
+ * that opens to reveal the closing search box.
  *
- * The search box asks SaltSaver's own API for suggestions and hands the chosen text to the
+ * On load, pale capsules and tablets drift across the hero. The coral capsule is one of them;
+ * it takes focus, the others make way, the view moves in on it, it turns, and it settles beside
+ * the search box under the headline as the headline and search rise into place. Any input
+ * (scroll, tap, key, focusing the search box) hurries the opening to its end.
+ *
+ * Both search boxes ask SaltSaver's own API for suggestions and hand the chosen text to the
  * search page (search.html?q=…), where matches and savings are shown. Without JavaScript the
- * form still submits there.
+ * forms still submit there.
  *
  * Three.js and GSAP load from jsDelivr. If they or WebGL are missing, the page still works:
- * <html class="no3d"> shows the copy and search box without the capsule.
+ * <html class="no3d"> shows the copy and search boxes without the capsule.
  */
 import { suggestNames, isAbort } from './services/catalogService.js';
 import { normalizeText } from './core/normalize.js';
 import { el, renderInto, $ } from './ui/dom.js';
 import { SEARCH, SUGGEST, MESSAGES, EXAMPLE_QUERIES } from './config.js';
+import { capsuleHalf, createPillField } from './landingPills.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -21,10 +28,12 @@ const SEARCH_PAGE = 'search.html';
 const TYPE_LABEL = Object.freeze({ brand: 'Branded', generic: 'Jan Aushadhi generic', ingredient: 'Active salt' });
 const searchUrl = (text) => `${SEARCH_PAGE}?q=${encodeURIComponent(text.trim())}`;
 
-function mountSearch() {
-  const input = $('#q');
-  const list = $('#res');
-  const status = $('#res-status');
+/** Wires one search box (form, suggestion list, live status, "Try" row) inside `box`. */
+function mountSearch(box, { onFocus } = {}) {
+  const form = $('form', box);
+  const input = $('input', box);
+  const list = $('.results', box);
+  const status = $('[aria-live]', box);
   let timer;
   let seq = 0;
 
@@ -33,6 +42,9 @@ function mountSearch() {
   };
   const show = (...items) => {
     renderInto(list, items);
+    // Near the bottom of the screen (the hero box), the list opens upwards so it stays in view.
+    const below = innerHeight - form.getBoundingClientRect().bottom;
+    box.classList.toggle('up', below < 280 && form.getBoundingClientRect().top > below);
     list.hidden = false;
   };
   const info = (text) => el('li', {}, el('span', { class: 'info' }, text));
@@ -73,7 +85,7 @@ function mountSearch() {
     clearTimeout(timer);
     timer = setTimeout(() => suggestFor(input.value), SUGGEST.debounceMs);
   });
-  $('#sf').addEventListener('submit', (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     clearTimeout(timer);
     const q = input.value.trim();
@@ -87,7 +99,7 @@ function mountSearch() {
   });
 
   renderInto(
-    $('#try'),
+    $('.try', box),
     'Try',
     EXAMPLE_QUERIES.slice(0, 3).map((q) =>
       el('button', {
@@ -102,15 +114,9 @@ function mountSearch() {
   );
 
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('.search')) close();
+    if (!box.contains(event.target)) close();
   });
-  // The search box fades in at the end of the scroll. Tabbing into it early jumps there,
-  // so keyboard users never type into a box they cannot see.
-  const box = $('.search');
-  // The jump waits a frame: the browser's own scroll-to-focused-element runs after focusin.
-  box.addEventListener('focusin', () => {
-    if (Number(getComputedStyle(box).opacity) < 0.5) requestAnimationFrame(() => scrollTo(0, document.documentElement.scrollHeight));
-  });
+  if (onFocus) box.addEventListener('focusin', () => onFocus(box));
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !list.hidden) {
       close();
@@ -119,7 +125,18 @@ function mountSearch() {
   });
 }
 
-mountSearch();
+// Set by the 3D scene once it runs: finishes the opening quickly.
+let hurryIntro = () => {};
+
+mountSearch($('.hero .search'), { onFocus: () => hurryIntro() });
+// The closing box fades in at the end of the scroll. Tabbing into it early jumps there, so
+// keyboard users never type into a box they cannot see. The jump waits a frame: the browser's
+// own scroll-to-focused-element runs after focusin.
+mountSearch($('.finale .search'), {
+  onFocus: (box) => {
+    if (Number(getComputedStyle(box).opacity) < 0.5) requestAnimationFrame(() => scrollTo(0, document.documentElement.scrollHeight));
+  },
+});
 
 /* ---------- 3D capsule ---------- */
 
@@ -143,25 +160,48 @@ function mountCapsule(renderer) {
   renderer.toneMappingExposure = 1.05;
   host.appendChild(renderer.domElement);
 
+  const CAM_Z = 9;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  camera.position.set(0, 0, 9);
+  camera.position.set(0, 0, CAM_Z);
+  // Distant pills sink into the background (fog takes the opening's colour); the hero capsule
+  // (about 9 away) stays clear.
+  scene.fog = new THREE.Fog(0x08191d, 12, 26);
 
-  // Studio environment for glossy reflections (no external HDR).
+  // Studio environment for glossy reflections (no external HDR): softboxes in a room whose
+  // walls are dark for the dark look and grey for the light one, so pills on a light ground
+  // pick up light reflections.
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const envS = new THREE.Scene();
-  envS.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: 0x10141a, side: THREE.BackSide })));
-  const softbox = (w, h, x, y, z, i, col = 0xffffff) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(i), side: THREE.DoubleSide }));
-    m.position.set(x, y, z);
-    m.lookAt(0, 0, 0);
-    envS.add(m);
+  const studio = (walls) => {
+    const envS = new THREE.Scene();
+    envS.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: walls, side: THREE.BackSide })));
+    const softbox = (w, h, x, y, z, i, col = 0xffffff) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(i), side: THREE.DoubleSide }));
+      m.position.set(x, y, z);
+      m.lookAt(0, 0, 0);
+      envS.add(m);
+    };
+    softbox(10, 3, 0, 8, 4, 5);
+    softbox(3, 8, -9, 1, 3, 2.5);
+    softbox(2, 8, 9, 0, -3, 2.2, 0xffd2c8);
+    softbox(8, 2, 0, -7, 5, 0.5);
+    return pmrem.fromScene(envS, 0.04).texture;
   };
-  softbox(10, 3, 0, 8, 4, 5);
-  softbox(3, 8, -9, 1, 3, 2.5);
-  softbox(2, 8, 9, 0, -3, 2.2, 0xffd2c8);
-  softbox(8, 2, 0, -7, 5, 0.5);
-  scene.environment = pmrem.fromScene(envS, 0.04).texture;
+  const LOOK = {
+    dark: { env: studio(0x10141a), fog: new THREE.Color(0x08191d) },
+    light: { env: studio(0x6f7c88), fog: new THREE.Color(0xedf1f4) },
+  };
+  const root = document.documentElement;
+  let look = '';
+  // Follows the site's light/dark theme (the sun/moon button, js/ui/themeToggle.js).
+  const applyLook = () => {
+    const want = root.dataset.opening === 'light' ? 'light' : 'dark';
+    if (want === look) return;
+    look = want;
+    scene.environment = LOOK[want].env;
+    scene.fog.color.copy(LOOK[want].fog);
+  };
+  applyLook();
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.25));
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -171,20 +211,13 @@ function mountCapsule(renderer) {
   rim.position.set(-4, -1, -3);
   scene.add(rim);
 
-  // One capsule half: open end at y=0, dome at the far end.
-  function halfGeo(r, len) {
-    const p = [new THREE.Vector2(r * 0.9, 0), new THREE.Vector2(r, 0), new THREE.Vector2(r, len)];
-    for (let i = 1; i <= 18; i++) {
-      const a = (i / 18) * Math.PI / 2;
-      p.push(new THREE.Vector2(Math.max(Math.cos(a) * r, 0.0001), len + Math.sin(a) * r));
-    }
-    return new THREE.LatheGeometry(p, 72);
-  }
-  const capMat = new THREE.MeshPhysicalMaterial({ color: 0xff4b3a, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide });
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xf2ede4, roughness: 0.38, clearcoat: 0.9, clearcoatRoughness: 0.18, side: THREE.DoubleSide });
-  const capG = halfGeo(0.52, 1.0);
+  // The hero capsule: two halves, so it can open at the end of the scroll. Transparent only so
+  // it can fade in with the opening; at full opacity it draws as before.
+  const capMat = new THREE.MeshPhysicalMaterial({ color: 0xff4b3a, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide, transparent: true });
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xf2ede4, roughness: 0.38, clearcoat: 0.9, clearcoatRoughness: 0.18, side: THREE.DoubleSide, transparent: true });
+  const capG = capsuleHalf(THREE, 0.52, 1.0);
   capG.translate(0, -0.2, 0);
-  const bodyG = halfGeo(0.5, 1.05);
+  const bodyG = capsuleHalf(THREE, 0.5, 1.05);
   bodyG.rotateX(Math.PI);
   bodyG.translate(0, 0.2, 0);
   const cap = new THREE.Mesh(capG, capMat);
@@ -194,6 +227,11 @@ function mountCapsule(renderer) {
   scene.add(capsule);
   const core = new THREE.PointLight(0xffd8c4, 0, 6, 1.6);
   capsule.add(core);
+
+  // The pale pills of the opening scene. The hero capsule starts at CROWD_SPOT among them.
+  const CROWD_SPOT = { u: 0.5, v: 0.36, z: -2.2 };
+  const field = createPillField(THREE, { keepClear: CROWD_SPOT });
+  scene.add(field.group);
 
   // Soft contact shadow.
   const tex = (stops) => {
@@ -238,8 +276,10 @@ function mountCapsule(renderer) {
   // ---------- the single scroll-driven state ----------
   const F = reduce ? 0.2 : Math.PI; // one flip
   const rx0 = 0.35;
-  // Starts a little right of centre so it clears the big opening headline on narrower screens.
-  const S = { x: 0.12, y: 0, my: 0, rx: rx0, ry: -0.45, rz: -0.75, scale: 1, open: 0, burst: 0, float: 1, fin: 0 };
+  const X0 = 0.12;
+  // At the top of the page the capsule rests beside the hero search box (home = 1); scrolling
+  // hands it to the story below. `crowd` fades the pale pills out as the hero leaves.
+  const S = { x: X0, y: 0, my: 0, rx: rx0, ry: -0.45, rz: -0.75, scale: 1, open: 0, burst: 0, float: 1, fin: 0, home: 1, crowd: 1 };
   let halfW = 4;
   let halfH = 2.4;
   let narrow = false;
@@ -258,7 +298,11 @@ function mountCapsule(renderer) {
       .to(S, { y: yArc, duration: dur / 2, ease: 'sine.out' }, t0)
       .to(S, { y: 0, duration: dur / 2, ease: 'sine.in' }, t0 + dur / 2);
   };
-  tl.to('.hero-copy', { opacity: 0, y: -30, duration: 60, ease: 'none' }, 0).to(S, { my: 1, duration: 100 }, 0);
+  // autoAlpha: once faded, the hero search box is hidden from clicks and Tab as well.
+  tl.to('.hero-copy', { autoAlpha: 0, y: -30, duration: 60, ease: 'none' }, 0)
+    .to(S, { my: 1, duration: 100 }, 0)
+    .to(S, { home: 0, duration: 100, ease: 'power2.inOut' }, 0)
+    .to(S, { crowd: 0, duration: 80, ease: 'none' }, 0);
   travel(0, 110, 0.55, 0.2, rx0 + F, 0.3, -0.35); // centre → right (copy on the left), flip
   tl.to(S, { ry: 0.45, rz: -0.25, duration: 30 }, 110); // gentle drift while the copy is read
   travel(140, 100, -0.55, -0.15, rx0 + 2 * F, -0.35, 0.5); // right → left (copy on the right), flip
@@ -273,9 +317,53 @@ function mountCapsule(renderer) {
     .to(S, { open: 1, duration: 80, ease: 'power3.inOut' }, 560)
     .to(S, { burst: 1, duration: 130, ease: 'power2.out' }, 572)
     .fromTo('.msg', { opacity: 0, scale: 0.45, filter: 'blur(10px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 70, ease: 'power3.out' }, 596)
-    .fromTo('.search', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 50, ease: 'power2.out' }, 640)
+    .fromTo('.finale .search', { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 50, ease: 'power2.out' }, 640)
     .fromTo('.disc', { opacity: 0 }, { opacity: 1, duration: 40 }, 660)
     .to({}, { duration: 1 }, 719);
+
+  // ---------- where the capsule rests at the top of the page ----------
+  const heroForm = $('.hero .search form');
+  const heroTitle = $('.hero h1');
+  const heroLede = $('.hero .lede');
+  const home = { x: 0, y: 0, scale: 1 };
+  const NAV_H = 80;
+  // Layout position, ignoring the transforms the opening and the scroll apply.
+  const pageBox = (node) => {
+    let x = 0;
+    let y = 0;
+    for (let n = node; n; n = n.offsetParent) {
+      x += n.offsetLeft;
+      y += n.offsetTop;
+    }
+    return { x, y, w: node.offsetWidth, h: node.offsetHeight };
+  };
+  const baseScale = () => (narrow ? Math.min(0.5, halfW / 2.2) : Math.min(0.82, halfW / 4.4));
+
+  // Beside the search box when there is room on its right (it points down at it); otherwise
+  // in the open space above the headline, shrunk if that space is short.
+  function placeHome() {
+    const unit = innerHeight / (2 * halfH); // screen px per world unit at the capsule's depth
+    const reach = 1.05 * baseScale() * unit; // about half the tilted capsule's size on screen
+    const f = pageBox(heroForm);
+    const lede = pageBox(heroLede);
+    // Clear of the search box and of the paragraph above it (its lines can run wider).
+    const left = Math.max(f.x + f.w, lede.x + Math.min(lede.w, heroLede.scrollWidth)) + 40;
+    let px;
+    let py;
+    home.scale = 1;
+    if (innerWidth - left > 2 * reach + 24) {
+      px = Math.min(left + reach, innerWidth - reach - 24);
+      py = f.y + f.h / 2 - reach * 0.45;
+    } else {
+      const room = pageBox(heroTitle).y - NAV_H - 12;
+      home.scale = Math.max(0.45, Math.min(1, room / (2 * reach)));
+      px = innerWidth * 0.68;
+      py = NAV_H + room / 2;
+    }
+    const xAmp = narrow ? 0.2 : 0.8;
+    home.x = (px / innerWidth * 2 - 1) * halfW - X0 * halfW * xAmp;
+    home.y = -(py / innerHeight * 2 - 1) * halfH;
+  }
 
   function resize() {
     const w = innerWidth;
@@ -283,27 +371,111 @@ function mountCapsule(renderer) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+    halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * CAM_Z;
     halfW = halfH * camera.aspect;
     narrow = w < 760;
+    field.setActive(w >= 1100 ? 16 : w >= 760 ? 12 : 9);
+    placeHome();
   }
   addEventListener('resize', resize);
   resize();
+  document.fonts?.ready.then(resize);
 
+  // ---------- the opening ----------
+  // sel: the hero capsule leaves the crowd for the centre. zoom: the view moves in on it.
+  // spin: one full turn. land: it settles into its resting pose beside the search box.
+  const I = { appear: 0, disperse: 0, sel: 0, zoom: 0, spin: 0, land: 0 };
+  const FOCUS = { x: 0, y: 0.15 };
+  const ZOOM_IN = 3; // world units the camera moves forward
+  const intro = gsap.timeline({ paused: true });
+  const finishNow = () => {
+    Object.assign(I, { appear: 1, disperse: 1, sel: 1, zoom: 0, spin: 1, land: 1 });
+    field.pills.forEach((p) => {
+      p.appear = 1;
+    });
+  };
+  document.documentElement.classList.add('intro-run');
+
+  if (reduce || scrollY > 40) {
+    // Reduced motion, or the visitor came back part-way down: no opening, just the end state.
+    finishNow();
+    gsap.set('.intro-in', { opacity: 1 });
+  } else {
+    intro
+      .to(field.pills, { appear: 1, duration: 1.3, ease: 'power2.out', stagger: { each: 0.05, from: 'random' } }, 0)
+      .to(I, { appear: 1, duration: 1.1, ease: 'power3.out' }, 0.3)
+      .to(I, { disperse: 1, duration: 2, ease: 'power2.inOut' }, 1.2)
+      .to(I, { sel: 1, duration: 1.5, ease: 'power3.inOut' }, 1.25)
+      .to(I, { zoom: 1, duration: 1.5, ease: 'power2.inOut' }, 1.25)
+      .to(I, { spin: 1, duration: 1.3, ease: 'power2.inOut' }, 2.3)
+      .to(I, { land: 1, duration: 1.3, ease: 'power3.inOut' }, 3.25)
+      .to(I, { zoom: 0, duration: 1.3, ease: 'power3.inOut' }, 3.25)
+      // The headline and search rise into place, as if the page had scrolled to them.
+      .fromTo(
+        '.intro-in',
+        { opacity: 0, y: 70, filter: 'blur(8px)' },
+        { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.1, ease: 'power3.out', stagger: 0.09, clearProps: 'filter,transform' },
+        3.45,
+      );
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll'];
+    const stopListening = () => events.forEach((e) => removeEventListener(e, hurryIntro));
+    hurryIntro = () => {
+      // Already past the hero (a link to #find, a restored scroll): skip straight to the end.
+      if (scrollY > innerHeight / 2) intro.progress(1);
+      else if (intro.progress() < 1) intro.timeScale(5);
+      stopListening();
+    };
+    events.forEach((e) => addEventListener(e, hurryIntro, { passive: true }));
+    intro.eventCallback('onComplete', stopListening);
+    requestAnimationFrame(() => intro.play());
+  }
+
+  const lerp = (a, b, k) => a + (b - a) * k;
   const clock = new THREE.Clock();
   const easeOut = (t) => 1 - Math.pow(1 - t, 3);
   function frame() {
-    const t = clock.getElapsedTime();
+    applyLook();
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
     const fl = reduce ? 0 : S.float;
     // Smaller than the type, and far enough to the side opposite the copy that they never meet.
-    const base = narrow ? Math.min(0.5, halfW / 2.2) : Math.min(0.82, halfW / 4.4);
-    const sc = base * S.scale;
+    const sc = baseScale() * S.scale * lerp(1, home.scale, S.home);
     const xAmp = narrow ? 0.2 : 0.8;
 
-    capsule.scale.setScalar(sc);
-    capsule.position.set(S.x * halfW * xAmp, S.y + Math.sin(t * 1.1) * 0.07 * fl + (narrow ? S.my * halfH * 0.3 : 0), 0);
+    // Where the scroll story puts the capsule (beside the hero search box at the top).
+    const sx = S.x * halfW * xAmp + home.x * S.home;
+    const sy = S.y + Math.sin(t * 1.1) * 0.07 * fl + (narrow ? S.my * halfH * 0.3 : 0) + home.y * S.home;
     // On phones the capsule ends vertical so the halves split up/down.
-    capsule.rotation.set(S.rx + Math.sin(t * 0.7) * 0.05 * fl, S.ry + Math.sin(t * 0.5) * 0.06 * fl, S.rz - (narrow ? S.fin * Math.PI / 2 : 0));
+    const srx = S.rx + Math.sin(t * 0.7) * 0.05 * fl;
+    const sry = S.ry + Math.sin(t * 0.5) * 0.06 * fl;
+    const srz = S.rz - (narrow ? S.fin * Math.PI / 2 : 0);
+
+    // The opening blends from the crowd, to the centre, to that pose. When it is over
+    // (sel = land = 1, zoom = 0, spin = 1: a whole turn) only the scroll pose remains.
+    const reachAt = (CAM_Z - CROWD_SPOT.z) * Math.tan(THREE.MathUtils.degToRad(15));
+    const cu = narrow ? 0.3 : CROWD_SPOT.u;
+    const cv = narrow ? 0.5 : CROWD_SPOT.v;
+    const cx = cu * reachAt * camera.aspect + Math.sin(t * 0.6) * 0.15;
+    const cy = cv * reachAt + Math.sin(t * 0.9) * 0.1;
+    const fx = lerp(cx, FOCUS.x, I.sel);
+    const fy = lerp(cy, FOCUS.y, I.sel);
+    const fz = lerp(CROWD_SPOT.z, 0, I.sel);
+    capsule.position.set(lerp(fx, sx, I.land), lerp(fy, sy, I.land), lerp(fz, 0, I.land));
+    const frx = lerp(0.9 + Math.sin(t * 0.5) * 0.25, 0.3, I.sel);
+    const fry = lerp(-1 + t * 0.35, -0.4, I.sel);
+    const frz = lerp(0.5, -0.55, I.sel);
+    capsule.rotation.set(
+      lerp(frx, srx, I.land) + Math.sin(I.spin * Math.PI) * 0.45,
+      lerp(fry, sry, I.land) + I.spin * Math.PI * 2,
+      lerp(frz, srz, I.land),
+    );
+    capsule.scale.setScalar(sc * lerp(lerp(0.55, 0.92, I.sel), 1, I.land) * (0.6 + 0.4 * I.appear));
+    capMat.opacity = bodyMat.opacity = Math.min(1, I.appear * 3);
+    camera.position.set(FOCUS.x * I.zoom, FOCUS.y * I.zoom, CAM_Z - ZOOM_IN * I.zoom);
+    rim.intensity = 1.5 + Math.sin(I.sel * Math.PI) * 1.2; // a brief glint as it takes focus
+
+    // On phones the copy spans the screen, so the other pills leave entirely.
+    field.update(dt, { disperse: I.disperse, crowd: S.crowd, motion: !reduce, aspect: camera.aspect, rest: narrow ? 0 : 0.3 });
 
     // Open: halves slide a short way apart, staying behind the closing line and search box.
     const sep = S.open * (narrow ? 1.15 : 0.95);
@@ -326,11 +498,11 @@ function mountCapsule(renderer) {
     sparks.position.copy(capsule.position);
     pMat.opacity = S.burst < 0.35 ? S.burst / 0.35 : Math.max(0.22, 1 - (S.burst - 0.35) * 1.2);
 
-    // Shadow follows the capsule, fades when it lifts or opens.
+    // Shadow follows the capsule, appears as it lands, fades when it lifts or opens.
     const widthNow = (1.1 + Math.abs(Math.sin(capsule.rotation.z)) * 1.7) * sc;
     shadow.position.set(capsule.position.x, capsule.position.y - 1.45 * sc - 0.15, -0.6);
     shadow.scale.set(widthNow * 1.2, 0.32 * sc, 1);
-    shadow.material.opacity = (1 - S.open * 0.8) * (0.85 - Math.sin(t * 1.1) * 0.1 * fl);
+    shadow.material.opacity = (1 - S.open * 0.8) * (0.85 - Math.sin(t * 1.1) * 0.1 * fl) * I.land;
 
     renderer.render(scene, camera);
     requestAnimationFrame(frame);

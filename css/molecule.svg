@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="180 150 260 400">
+  <!-- Paracetamol (the "salt" in Crocin), as a skeletal formula. Used as a CSS mask on the front
+       page's opening; each theme tints it. Stroke only, black. -->
+  <g fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round">
+    <polygon points="300,230 360.6,265 360.6,335 300,370 239.4,335 239.4,265"/>
+    <line x1="300" y1="245.4" x2="347.3" y2="272.7"/>
+    <line x1="347.3" y1="327.3" x2="300" y2="354.6"/>
+    <line x1="252.7" y1="327.3" x2="252.7" y2="272.7"/>
+    <line x1="300" y1="230" x2="300" y2="190"/>
+    <line x1="300" y1="370" x2="300" y2="410"/>
+    <line x1="308" y1="432" x2="343" y2="452"/>
+    <line x1="339" y1="455" x2="339" y2="495"/>
+    <line x1="347" y1="455" x2="347" y2="495"/>
+    <line x1="343" y1="452" x2="384" y2="428"/>
+  </g>
+  <g fill="#000" font-family="IBM Plex Sans, Helvetica, Arial, sans-serif" font-size="22" text-anchor="middle">
+    <text x="300" y="180">OH</text>
+    <text x="300" y="432">N</text>
+    <text x="282" y="432">H</text>
+    <text x="343" y="518">O</text>
+  </g>
+</svg>

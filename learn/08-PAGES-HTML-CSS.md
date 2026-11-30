@@ -36,7 +36,10 @@ JavaScript finds places on the page by their id.
 | `storage-banner`, `toast-stack`, `confirm-modal` | both | `alerts.js` |
 | `loading-state` | both | Hidden by `app.js` when ready |
 | `print-sheet` | both | `printView.js` |
-| `stage`, `q`, `sf`, `res`, `res-status`, `try` | landing | `landing.js` |
+| `stage` | landing | `landing.js` (the 3D canvas goes here) |
+| `opening-theme` | all three pages (sun/moon button in the top bar) | `js/ui/themeToggle.js` (`mountThemeToggle`) |
+| `hsf`, `hq`, `hres`, `hres-status`, `htry` | landing (search box under the headline) | `landing.js` |
+| `sf`, `q`, `res`, `res-status`, `try` | landing (search box at the end) | `landing.js` |
 
 ## Safety in the HTML
 
@@ -56,6 +59,7 @@ JavaScript finds places on the page by their id.
 |---|---|
 | [styles.css](../css/styles.css) | Theme for search and cart, on top of Bootstrap |
 | [landing.css](../css/landing.css) | Landing page only |
+| [background.css](../css/background.css) | All three pages: the dark background (`.site-bg`), the light one (`.site-bg-light`, fades in for the light theme), the molecule canvas (`.mol-canvas`), and the molecule colours for each theme (`--mol-ink-1…3`, `--mol-alpha`, `--mol-glow`). Hidden in print and high contrast |
 | [print.css](../css/print.css) | Used only when printing |
 
 ### Colours (CSS variables)
