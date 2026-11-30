@@ -110,6 +110,9 @@ export const pmbiAdapter = {
       mrp: p.mrp > 0 ? p.mrp : null,
       group: p.group ?? null,
       compositionKey: p.composition.compositionKey ?? null,
+      // The salts as read, in order. The composition key is empty when a strength is missing, so a salt read
+      // differently would otherwise never count as a change, and approving would leave the product as it was.
+      salts: p.composition.ingredients.map((i) => i.key).join(' + ') || null,
       dosageForm: p.composition.dosageForm ?? null,
       releaseType: p.composition.releaseType ?? null,
       packCount: p.pack.count ?? null,
@@ -120,6 +123,8 @@ export const pmbiAdapter = {
   async loadCurrent(tx) {
     const rows = await tx.query(
       `select p.source_key, p.name, p.therapeutic_group, p.composition_key, df.code as dosage_form, rt.code as release_type,
+              (select string_agg(i.normalized_name, ' + ' order by pi.position) from product_ingredients pi
+                 join ingredients i on i.id = pi.ingredient_id where pi.product_id = p.id) as salts,
               ps.label as unit_size, ps.unit_count::float8 as pack_count, ps.unit as pack_unit, pr.amount_inr::float8 as mrp
          from products p
          left join dosage_forms df on df.id = p.dosage_form_id
@@ -141,6 +146,7 @@ export const pmbiAdapter = {
           mrp: r.mrp ?? null,
           group: r.therapeutic_group ?? null,
           compositionKey: r.composition_key ?? null,
+          salts: r.salts ?? null,
           dosageForm: r.dosage_form ?? null,
           releaseType: r.release_type ?? null,
           packCount: r.pack_count ?? null,

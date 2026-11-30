@@ -62,7 +62,7 @@ Fields: `drugCode`, `genericName`, `unitSize`, `mrp`, `group`.
 npm run import:ja -- --file <same file>.csv --as-of <same date> --reread
 ```
 
-It is staged for review like any import, and the report lists only the rows that now read differently. An older file cannot be read again once a newer list has been imported.
+It is staged for review like any import, and the report lists only the rows that now read differently. That includes the salts themselves (`salts`), so a salt read differently counts even when the product states no strength. An older file cannot be read again once a newer list has been imported.
 
 ## 2. NPPA ceiling prices
 
