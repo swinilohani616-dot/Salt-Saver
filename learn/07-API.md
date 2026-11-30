@@ -19,10 +19,13 @@ Every address only **reads**. There is no address that changes data.
 ```
 {
   "query": "telma 40",
-  "matchedBy": "name",              "similar" means: no exact match, these are close
+  "matchedBy": "name",              "similar" means: no exact match, so the closest real name was searched
+  "correctedTo": null,              that closest name, e.g. "crocin" for "crocine"
   "groups": [                       one per formulation
     {
       "composition": "Telmisartan 40 mg",
+      "saltMatch": null,            "only" = just the salt you searched, "combination" = other salts added,
+                                    null = found by its own (brand) name
       "dosageForm": "tablet", "route": "oral", "releaseType": "ir",
       "brands":   [ { name, price, pack, ... } ],
       "generics": [ { product: {...}, matches: { "brandId": { status, reasons } } } ],
@@ -31,6 +34,7 @@ Every address only **reads**. There is no address that changes data.
   ],
   "other": [ ],                     found, but not enough details to compare
   "notEquivalent": 3,               hidden because they are different
+  "unconfirmed": 0,                 hidden because only their name mentions the salt: their salts could not be read
   "truncated": false,               true when there were too many
   "disclaimer": "Possible alternative only. ..."
 }

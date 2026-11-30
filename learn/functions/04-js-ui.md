@@ -128,10 +128,10 @@
 | `card(p, group, ctx)` | Model + template | |
 | `list(products, ...)` | A list of cards | |
 | `plural(n, one, many)` | "1 option", "2 options" | |
-| `groupFacts(g)` | "Tablet · by mouth" | |
+| `groupFacts(g)` | "Single salt · tablet · by mouth" or "Combination of 3 salts · …" | A combination is never mistaken for the salt alone |
 | `resultGroup(group, ctx)` | Title, brands, then generics | No extra click, as you asked |
-| `resultGroups(body, ctx, query)` | All groups. Combinations are folded away | Inside it, `byName`: a brand you searched by name always stays visible |
-| `otherResults(products, ctx)` | Found but not comparable | Shown, with the reason |
+| `resultGroups(body, ctx, query)` | All groups. Combinations are folded away | The server marks each group (`saltMatch`); `resultSections` in js/core/resultSections.js sorts them. A brand you searched by name always stays visible |
+| `otherResults(products, ctx, { id, title })` | Found but not comparable | Shown, with the reason; combinations among them are folded too |
 | `ceilings(group, ctx)` | Legal maximum, and a warning if your price is above | |
 | `safetyReminder(body)` | One reminder on top | Step 20: instead of on every card. No salt sentence for devices |
 

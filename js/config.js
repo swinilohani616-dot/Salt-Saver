@@ -59,7 +59,10 @@ export const MESSAGES = Object.freeze({
   removed: (name) => `${name} removed from your comparison basket.`,
   roleChanged: (label) => `Role changed to ${label}.`,
   TRUNCATED: 'There are more results. Add a strength, like "500 mg", to narrow the list.',
-  similar: (q) => `No exact match for "${q}". These names are similar; check that this is your medicine.`,
+  similar: (q, correctedTo) => `No exact match for "${q}". Showing results for "${correctedTo}"; check that this is your medicine.`,
+  unconfirmed: (n, q) =>
+    `${n} more listed ${n === 1 ? 'product mentions' : 'products mention'} "${q}" in ${n === 1 ? 'its' : 'their'} name, but ${n === 1 ? 'its' : 'their'} active salts could not be read from the official list, so ${n === 1 ? 'it is' : 'they are'} not shown.`,
+  onlyCombinations: (q) => `No medicine with only "${q}" is listed. These combination medicines contain it with other salts.`,
   notShown: (n) =>
     `${n} other Jan Aushadhi ${n === 1 ? 'product has' : 'products have'} the same salt but a different strength, form or release type, so ${n === 1 ? 'it is' : 'they are'} not shown as ${n === 1 ? 'an option' : 'options'}.`,
   resultsCount: (body, q) => {

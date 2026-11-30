@@ -76,8 +76,15 @@
 | `numberPattern(n)` | Pattern for "this number alone" | 50 must not match 500 |
 
 ### `searchProducts(db, query, { limit })`
-- **What:** one large SQL question: hits, or similar names if none, plus generics with the same salts as each brand.
+- **What:** one large SQL question (`runSearch`): hits, plus generics with the same salts as each brand. A salt search
+  only finds medicines whose listed composition has the salt; a name that merely mentions it is only counted (`unconfirmed`).
 - **Why one:** the link to Supabase can be slow, so one trip is better than three.
+- **A misspelling:** when nothing is found, the same question also returns the closest real name ("crocine" → "crocin"),
+  and a second trip searches for it by the same rules. Before, any name that shared a few letters was shown.
+
+### `IS_MEDICINE`, `REAL_INGREDIENT`
+- **What:** SQL pieces: a medicine has a dosage form or a strength; a real ingredient is in at least one medicine.
+- **Why:** the PMBI list also sells cooling cases and crutches, and the importer keeps their names as ingredients.
 
 ### `narrow(products, q)`
 - **What:** drops half-fitting results when complete ones exist (`prefer` does one rule).

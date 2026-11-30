@@ -11,7 +11,7 @@ import { formatINR } from '../core/sanitize.js';
 import { toPaise } from '../core/savings.js';
 import { ceilingCheck, GST_RATE_FOR_CEILING_CHECK } from '../core/unitSavings.js';
 import { saltNames, formulationLabel, formName, releaseName, unitForForm, perUnitText, formatDate, sourceLabel } from '../core/labels.js';
-import { normalizeText } from '../core/normalize.js';
+import { resultSections } from '../core/resultSections.js';
 import { MESSAGES } from '../config.js';
 
 /**
@@ -60,9 +60,12 @@ const list = (products, group, ctx, start = 0) =>
 const ROUTES = { oral: 'by mouth', parenteral: 'by injection', topical: 'on the skin', ophthalmic: 'eye', otic: 'ear', inhalation: 'inhaled', nasal: 'nose', rectal: 'rectal', vaginal: 'vaginal' };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+/** "Single salt" or "Combination of 3 salts", so a combination is never mistaken for the salt alone. */
+const saltCount = (n) => (n > 1 ? `Combination of ${n} salts` : 'Single salt');
+
 function groupFacts(g) {
   const release = !g.releaseType ? 'release type to be checked' : g.releaseType !== 'ir' ? releaseName(g.releaseType) : null;
-  return [formName(g.dosageForm).replace(/^./, (c) => c.toUpperCase()), release, ROUTES[g.route] ?? g.route].filter(Boolean).join(' · ');
+  return [saltCount(g.salts.length), formName(g.dosageForm), release, ROUTES[g.route] ?? g.route].filter(Boolean).join(' · ');
 }
 
 /** @param {object} group from the API @param {Context} ctx */
@@ -86,32 +89,37 @@ function resultGroup(group, ctx) {
 }
 
 /**
- * The groups of a search. When a salt was searched, combinations that merely contain it are folded
- * away under the medicines that are that salt; a brand that was searched by name always stays in view.
+ * The groups of a search. When a salt was searched, combinations that also contain other salts are
+ * folded away under the medicines that are that salt alone (the API marks which is which); a brand
+ * searched by name always stays in view. When only combinations contain the salt, they are shown open.
  */
 export function resultGroups(body, ctx, query) {
-  const fewest = Math.min(...body.groups.map((g) => g.salts.length));
-  const asked = normalizeText(query).split(' ')[0];
-  const byName = (g) => g.brands.some((b) => normalizeText(b.name).startsWith(asked));
-  const folded = body.groups.filter((g) => g.salts.length > fewest && !byName(g));
-  const main = body.groups.filter((g) => !folded.includes(g));
+  const s = resultSections(body);
+  const combinations = [
+    s.combinations.map((g) => resultGroup(g, ctx)),
+    otherResults(s.otherCombinations, ctx, { id: 'group-other-combinations', title: 'Other listed combination medicines' }),
+  ];
+  if (s.onlyCombinations) {
+    return [el('p', { class: 'not-shown-note' }, icon('info-circle', 'me-1'), MESSAGES.onlyCombinations(query.trim())), combinations];
+  }
+  const folded = s.combinations.length + s.otherCombinations.length;
   return [
-    main.map((g) => resultGroup(g, ctx)),
-    folded.length > 0 && el('details', { class: 'result-more' },
-      el('summary', {}, `${plural(folded.length, 'combination medicine', 'combination medicines')} with other salts added`),
-      folded.map((g) => resultGroup(g, ctx))),
-    otherResults(body.other, ctx),
+    s.main.map((g) => resultGroup(g, ctx)),
+    folded > 0 && el('details', { class: 'result-more' },
+      el('summary', {}, `${plural(folded, 'combination medicine', 'combination medicines')} with other salts added`),
+      combinations),
+    otherResults(s.other, ctx),
   ];
 }
 
 /** Medicines that were found but lack the details needed to compare them. */
-function otherResults(products, ctx) {
+function otherResults(products, ctx, { id = 'group-other', title = 'Other listed products' } = {}) {
   if (!products.length) return null;
   return el(
     'section',
-    { class: 'result-group', aria: { labelledby: 'group-other' } },
+    { class: 'result-group', aria: { labelledby: id } },
     el('div', { class: 'group-head' }, el('div', {},
-      el('h3', { id: 'group-other', class: 'group-title' }, 'Other listed products'),
+      el('h3', { id, class: 'group-title' }, title),
       el('p', { class: 'group-facts mb-0' }, 'The strength or dosage form is not fully listed, so they are not compared.'))),
     list(products, null, ctx),
   );

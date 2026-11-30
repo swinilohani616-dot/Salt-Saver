@@ -18,6 +18,7 @@ import { packSaving, brandPackSaving, brandReference, matchWith, compareResults,
 import { getReferences, saveReference, getEntered, saveEntered, clearReferences } from '../js/services/referenceService.js';
 import { medicineCardModel, PRICE_TAGS } from '../js/core/cardModel.js';
 import * as storage from '../js/services/storage.js';
+import { resultSections } from '../js/core/resultSections.js';
 
 /** A basket line: synthetic test values. */
 const LINE = (packsPerMonth, extra = {}) => ({
@@ -733,5 +734,33 @@ export function registerTests({ test }, sampleData) {
   test('comparison basket: baskets saved before this change still load', (a) => {
     a.equal(sanitizeBasket([LINE(2)])[0].enteredMrp, 32);
     a.equal(sanitizeBasket([{ ...LINE(1), enteredMrp: null }]).length, 0, 'a half-filled reference is dropped');
+  });
+
+  // ---------- search result sections ----------
+  test('resultSections: after a salt search, combinations are folded under the medicines that are the salt alone', (a) => {
+    const g = (key, saltMatch) => ({ key, saltMatch });
+    const body = {
+      groups: [g('para500', 'only'), g('para+caffeine', 'combination'), g('crocin650', null)],
+      other: [{ id: 'drops', saltMatch: 'only' }, { id: 'cold-drops', saltMatch: 'combination' }],
+    };
+    const s = resultSections(body);
+    a.deepEqual(s.main.map((x) => x.key), ['para500', 'crocin650'], 'a group found by brand name is never folded');
+    a.deepEqual(s.combinations.map((x) => x.key), ['para+caffeine']);
+    a.deepEqual(s.other.map((x) => x.id), ['drops']);
+    a.deepEqual(s.otherCombinations.map((x) => x.id), ['cold-drops'], 'a combination is never listed with the salt alone, even when it cannot be compared');
+    a.equal(s.onlyCombinations, false);
+  });
+
+  test('resultSections: when only combinations contain the salt, they are shown open, not hidden', (a) => {
+    const s = resultSections({ groups: [{ key: 'x', saltMatch: 'combination' }], other: [] });
+    a.equal(s.onlyCombinations, true);
+    a.deepEqual([s.main.length, s.combinations.length], [0, 1]);
+    a.deepEqual(resultSections({ groups: [], other: [] }).onlyCombinations, false, 'an empty answer is not "only combinations"');
+  });
+
+  test('search notes say what was corrected and what was left out', (a) => {
+    a.equal(MESSAGES.similar('crocine', 'crocin'), 'No exact match for "crocine". Showing results for "crocin"; check that this is your medicine.');
+    a.ok(MESSAGES.unconfirmed(1, 'Paracetamol').startsWith('1 more listed product mentions "Paracetamol" in its name'));
+    a.ok(MESSAGES.unconfirmed(3, 'Paracetamol').includes('3 more listed products mention "Paracetamol" in their name'));
   });
 }

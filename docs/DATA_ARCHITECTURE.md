@@ -96,7 +96,8 @@ Every result shown to users carries the line "Possible alternative only. Confirm
 One statement answers a search, whether a brand or a salt was typed:
 
 1. **Read the query.** Name words, strengths, dosage form and release type are separated ("Crocin 500mg" is *crocin*, 500 mg).
-2. **Find hits.** Medicines whose name starts with the words, or that contain the salts, in that strength, form and release. Only when there are none, similar names are offered and marked as similar.
+2. **Find hits.** When the words name a salt (an ingredient or alias that a listed medicine contains), the hits are the medicines whose *listed composition* contains every typed salt, plus brands whose own name was typed. A product that only mentions the salt in its name, because its composition could not be read, is counted (`unconfirmed`) but never shown as that salt. Devices are never ingredients: a medicine has a dosage form or a strength. When the words name no salt, the hits are the medicines whose name starts with the words. Always in the typed strength, form and release.
+   Only when nothing at all is found, each typed word is read as the single closest real ingredient, alias or brand name (trigram similarity of at least 0.45), and that name is searched by the same rules (`matchedBy: "similar"`, `correctedTo`). This is the only search that takes a second trip.
 3. **Load candidates.** For each brand found, the official generics with exactly the same salts.
 4. **Group by formulation** (salts, strengths, form, route, release type). The matching engine compares every generic with every brand; a group never decides a match.
 
@@ -123,7 +124,7 @@ saving %                = saving per unit / your unit price × 100      (rounded
 | Endpoint | Returns |
 |---|---|
 | `GET /api/status` | Freshness of each source (imported, stale, age, list date), catalogue counts, and `officialDataImported` |
-| `GET /api/search?q=` | `groups` (one per formulation, each with its `brands`, its `generics` with the match against each brand, and NPPA `ceilings`), `other` (found, but without the details needed to compare), `matchedBy` (`name` or `similar`), `notEquivalent`, the disclaimer and source status. Legacy demo generics and demo prices are never served |
+| `GET /api/search?q=` | `groups` (one per formulation, each with its `brands`, its `generics` with the match against each brand, and NPPA `ceilings`), `other` (found, but without the details needed to compare), `saltMatch` on each group and other product (`only`: just the searched salts; `combination`: other salts added; `null`: found by its own name), `matchedBy` (`name` or `similar`) with `correctedTo`, `unconfirmed`, `notEquivalent`, the disclaimer and source status. Legacy demo generics and demo prices are never served |
 | `GET /api/suggest?q=` | Autocomplete. Aliases fill in the Indian name |
 | `GET /api/products/:id/alternatives` | The product, its alternatives with status, reasons, MRP and source, the count of non-equivalent products, NPPA ceilings, the disclaimer, and source status |
 | `GET /api/products?ids=` | Current details and MRPs, used to refresh the basket |
