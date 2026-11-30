@@ -50,8 +50,10 @@ flowchart TD
 
 ## 3. Screen map
 
-The front page, `index.html`, is a landing page: a 3D capsule opens on scroll to show a search box,
-and its search hands the query to the search page (`search.html?q=…`).
+The front page, `index.html`, is a landing page. On load, pale capsules and tablets float in; the
+coral capsule takes focus, turns, and settles beside a search box under the headline. Scrolling on, the
+capsule travels past three short explainers and opens to show a second search box. Both search
+boxes hand the query to the search page (`search.html?q=…`).
 
 The app itself has **two pages** that share one navbar, one store and one localStorage basket:
 `search.html` (search) and `cart.html` (Prescription Basket). Everything else is a modal or a section on those pages.

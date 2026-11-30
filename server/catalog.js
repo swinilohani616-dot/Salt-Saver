@@ -68,31 +68,52 @@ const likeWord = (w) => `% ${w}%`; // matched against ' ' || normalized_name, so
 const numberPattern = (n) => `(^| )${String(n).replace('.', '\\.')}([a-z ]|$)`;
 
 /**
- * Everything the search page needs, in one statement:
- *   hits        medicines whose name starts the typed words, or that contain the typed salt(s),
- *               in the typed strength, form and release type
- *   similar     only when there are no hits: names that are close to what was typed
- *   candidates  for each brand found, the official generics with exactly the same salts
- * Grouping and matching happen afterwards, in lib/pharma/groups.js.
- *
- * @returns {Promise<{matchedBy:'name'|'similar'|null, truncated:boolean,
- *   products:Array<object>}>} products as loaded by db/matching.js, with hit and byName
+ * A medicine, not a device or a food: it has a dosage form, or a strength for one of its salts.
+ * (js/core/labels.js saltNames draws the same line.) The PMBI list also sells crutches, cooling
+ * cases and Chyawanprash; the importer keeps their names as if they were ingredients.
  */
-export async function searchProducts(db, query, { limit = 80 } = {}) {
-  const q = parseQuery(query);
-  if (!q.words.length) return { matchedBy: null, truncated: false, products: [] };
+const IS_MEDICINE = (p) => `(${p}.dosage_form_id is not null
+  or exists (select 1 from product_ingredients sm where sm.product_id = ${p}.id and sm.strength_value is not null))`;
+/** An ingredient that a listed medicine contains, so never the name of a device. */
+const REAL_INGREDIENT = (id) => `exists (select 1 from product_ingredients ri join products rp on rp.id = ri.product_id
+  where ri.ingredient_id = ${id} and rp.is_active and ${IS_MEDICINE('rp')})`;
+
+/** A misspelling is read as the closest real name only when it is at least this close (trigram similarity). */
+const CORRECTION_MIN = 0.45;
+
+/**
+ * Everything the search page needs, in one statement:
+ *   ing          the ingredients each typed salt names (its start, or an alias), devices left out
+ *   hits         when the words name a salt: the medicines whose listed composition contains every typed salt,
+ *                plus brands whose own name was typed. Otherwise: the medicines whose name starts the typed words.
+ *                Always in the typed strength, form and release type.
+ *   unconfirmed  after a salt search, listed products that only mention it in their name: their salts could not be
+ *                read, so they are counted but never shown as that salt
+ *   corrections  only when nothing at all was found: for each typed salt or name, the closest real ingredient,
+ *                alias or brand name. The caller then searches for that, by the same rules.
+ *   candidates   for each brand found, the official generics with exactly the same salts
+ * Grouping and matching happen afterwards, in lib/pharma/groups.js.
+ */
+async function runSearch(db, q, { limit, correct }) {
   const rows = await db.query(
     `with ing as (
        select ph.n, i.id from unnest($2::text[]) with ordinality as ph(k, n) join ingredients i on i.normalized_name like ph.k || '%'
+        where ${REAL_INGREDIENT('i.id')}
        union
        select ph.n, a.ingredient_id from unnest($2::text[]) with ordinality as ph(k, n) join ingredient_aliases a on a.normalized_alias like ph.k || '%'
+        where ${REAL_INGREDIENT('a.ingredient_id')}
+     ),
+     salt_search as (
+       select cardinality($2::text[]) > 0 and not exists (
+                select 1 from generate_series(1, cardinality($2::text[])) as ph(n) where not exists (select 1 from ing where ing.n = ph.n)) as yes
      ),
      found as (
        select p.id, p.product_type, p.normalized_name,
               (' ' || p.normalized_name) like all ($1::text[]) as by_name,
               cardinality($2::text[]) > 0 and not exists (
                 select 1 from generate_series(1, cardinality($2::text[])) as ph(n)
-                 where not exists (select 1 from product_ingredients pi join ing on ing.id = pi.ingredient_id and ing.n = ph.n where pi.product_id = p.id)) as by_salt
+                 where not exists (select 1 from product_ingredients pi join ing on ing.id = pi.ingredient_id and ing.n = ph.n where pi.product_id = p.id)) as by_salt,
+              ${IS_MEDICINE('p')} as is_medicine
          from products p
          left join dosage_forms df on df.id = p.dosage_form_id
          left join release_types rt on rt.id = p.release_type_id
@@ -106,22 +127,35 @@ export async function searchProducts(db, query, { limit = 80 } = {}) {
           and (cardinality($4::text[]) = 0 or df.code is null or df.code = any($4))
           and ($5::text is null or rt.code is null or rt.code = $5)
      ),
-     hits as (select id, product_type, by_name, 'name'::text as how from found where by_name or by_salt),
-     similar_ing as (select i.id from ingredients i where not exists (select 1 from hits) and $6 <> '' and i.normalized_name % $6),
-     similar_hits as (
-       select p.id, p.product_type, false as by_name, 'similar'::text as how
-         from products p
-        where not exists (select 1 from hits) and $6 <> '' and ${SEARCHABLE}
-          and (word_similarity($6, p.normalized_name) >= 0.5
-               or exists (select 1 from product_ingredients pi where pi.product_id = p.id and pi.ingredient_id in (select id from similar_ing)))
+     hits as (
+       select f.id, f.product_type, f.by_name
+         from found f, salt_search s
+        where (f.by_salt and f.is_medicine)
+           or (f.by_name and (not s.yes or (f.product_type = 'brand' and f.is_medicine
+                                            and exists (select 1 from product_ingredients pi where pi.product_id = f.id))))
+     ),
+     unconfirmed as (select id from found where by_name and id not in (select id from hits)),
+     terms as (
+       select i.normalized_name as term from ingredients i where ${REAL_INGREDIENT('i.id')}
+       union
+       select a.normalized_alias from ingredient_aliases a where ${REAL_INGREDIENT('a.ingredient_id')}
+       union
+       select ${baseName('p.normalized_name')} from products p where p.product_type = 'brand' and ${SEARCHABLE}
+     ),
+     corrections as (
+       select distinct on (ph.n) ph.n, t.term
+         from unnest($2::text[]) with ordinality as ph(k, n) cross join terms t
+        where $7::boolean and not exists (select 1 from hits) and not exists (select 1 from unconfirmed)
+          and similarity(t.term, ph.k) >= ${CORRECTION_MIN}
+        order by ph.n, similarity(t.term, ph.k) desc, t.term
      ),
      chosen as (
        select h.*, (select count(*) from product_ingredients pi where pi.product_id = h.id) as salts, p.name,
               exists (select 1 from prices pr where pr.product_id = h.id and pr.is_current and pr.price_type = 'mrp') as priced
-         from (select * from hits union all select * from similar_hits) h join products p on p.id = h.id
+         from hits h join products p on p.id = h.id
         order by (h.by_name and h.product_type = 'brand') desc, nullif((select count(*) from product_ingredients pi where pi.product_id = h.id), 0) asc nulls last,
                  h.product_type = 'brand' desc, priced desc, p.name
-        limit $7
+        limit $6
      ),
      brand_salts as (
        select distinct array_agg(pi.ingredient_id order by pi.ingredient_id) as ids
@@ -136,25 +170,61 @@ export async function searchProducts(db, query, { limit = 80 } = {}) {
         limit 200
      ),
      wanted as (
-       select id, true as hit, by_name, how from chosen
+       select id, true as hit, by_name from chosen
        union all
-       select id, false, false, null from candidates where id not in (select id from chosen)
+       select id, false, false from candidates where id not in (select id from chosen)
+     ),
+     -- One row even when nothing was found, so these answers always arrive.
+     meta as (
+       select (select yes from salt_search) as "saltSearch",
+              (select count(*)::int from unconfirmed) as "unconfirmed",
+              (select coalesce(jsonb_agg(distinct i.normalized_name), '[]'::jsonb) from ing join ingredients i on i.id = ing.id) as "matchedKeys",
+              (select case when count(*) = cardinality($2::text[]) then jsonb_agg(term order by n) end from corrections) as "corrections"
      )
-     select details.*, w.hit, w.by_name as "byName", w.how
-       from wanted w join lateral (${PRODUCT_SELECT} where p.id = w.id) details on true`,
+     select details.*, w.hit, w.by_name as "byName", meta.*
+       from meta
+       left join wanted w on true
+       left join lateral (${PRODUCT_SELECT} where p.id = w.id) details on true`,
     [
       q.words.map(likeWord),
       q.phrases.map(nameKey).filter(Boolean),
       JSON.stringify(q.strengths.map((s) => ({ vals: strengthValues(s), re: numberPattern(s.value) }))),
       q.forms,
       q.release,
-      q.words.join(' '),
       limit,
+      correct,
     ],
   );
-  const hits = rows.filter((r) => r.hit);
-  const products = rows.map(({ how, ...row }) => toMatchProduct(row));
-  return { matchedBy: hits[0]?.how ?? null, truncated: hits.length >= limit, products: narrow(products, q) };
+  const [{ saltSearch, unconfirmed, matchedKeys, corrections }] = rows;
+  const found = rows.filter((r) => r.id !== null);
+  const products = found.map(({ saltSearch: _s, unconfirmed: _u, matchedKeys: _m, corrections: _c, ...row }) => toMatchProduct(row));
+  return { hits: found.filter((r) => r.hit).length, products, saltSearch, unconfirmed, matchedKeys, corrections };
+}
+
+/**
+ * @returns {Promise<{matchedBy:'name'|'similar'|null, correctedTo:string|null, truncated:boolean, unconfirmed:number,
+ *   matchedKeys:Set<string>|null, products:Array<object>}>} products as loaded by db/matching.js, with hit and byName;
+ *   matchedKeys: the ingredients a salt search named (null after a name search); unconfirmed: products that only
+ *   mention the salt in their name; correctedTo: the name searched instead of a misspelling
+ */
+export async function searchProducts(db, query, { limit = 80 } = {}) {
+  const none = { matchedBy: null, correctedTo: null, truncated: false, unconfirmed: 0, matchedKeys: null, products: [] };
+  const q = parseQuery(query);
+  if (!q.words.length) return none;
+  const answer = (r, how, parsed, correctedTo = null) => ({
+    matchedBy: r.hits ? how : null,
+    correctedTo,
+    truncated: r.hits >= limit,
+    unconfirmed: r.unconfirmed,
+    matchedKeys: r.saltSearch ? new Set(r.matchedKeys) : null,
+    products: narrow(r.products, parsed),
+  });
+  const first = await runSearch(db, q, { limit, correct: true });
+  if (first.hits || !first.corrections) return answer(first, 'name', q);
+  // Nothing was found: search once more for the closest real names, by exactly the same rules.
+  const fixed = { ...q, phrases: first.corrections, words: first.corrections.flatMap((t) => t.split(' ')) };
+  const second = await runSearch(db, fixed, { limit, correct: false });
+  return second.hits ? answer(second, 'similar', fixed, first.corrections.join(' + ')) : none;
 }
 
 /**
@@ -195,7 +265,8 @@ export async function suggest(db, query, { limit = 8 } = {}) {
      union all
      (select i.name, i.name, 'ingredient', 3 from ingredients i
        where i.normalized_name like $2 || '%'
-         and exists (select 1 from product_ingredients pi join products p on p.id = pi.product_id where pi.ingredient_id = i.id and ${SEARCHABLE})
+         and exists (select 1 from product_ingredients pi join products p on p.id = pi.product_id
+                      where pi.ingredient_id = i.id and ${SEARCHABLE} and ${IS_MEDICINE('p')})
        limit $3)
      union all
      (select a.alias || ' = ' || i.name, i.name, 'ingredient', 2 from ingredient_aliases a join ingredients i on i.id = a.ingredient_id

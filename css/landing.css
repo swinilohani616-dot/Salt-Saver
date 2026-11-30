@@ -2,36 +2,51 @@
  * Front page (index.html): the capsule landing.
  * VOICE: calm, clinical, premium — a pharmacy at night
  * IDEA: the capsule is the guide; opening it shows what's inside (the salt)
- * PICTURE: one glossy two-tone WebGL capsule that travels side to side
+ * PICTURE: one glossy two-tone WebGL capsule that travels side to side. On load it is one of a
+ *   quiet crowd of pale pills (pearl, bone, mint, powder blue, pale teal); it takes focus, turns,
+ *   and settles beside the hero search box while the others drift to the edges
  * COLOUR and TYPE: graphite ground, coral cap, bone body; IBM Plex Sans throughout. It has a real
  *   rupee sign and clearly different I / l / 1, which matters in drug names and doses
  * LAYOUT: fixed 3D stage; the capsule flips side to side opposite the copy, then opens
  *   behind the closing line in the sticky finale
  */
-:root{color-scheme:dark;--font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;--halo:0 0 34px rgba(12,15,19,.9),0 2px 12px rgba(12,15,19,.75);--bg:#0c0f13;--ink:#eef0f2;--mute:#a6aeb8;--line:#2b323c;--card:#151a21;--coral:#ff5b4a;--bone:#f3efe8}
+:root{color-scheme:dark;--font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;--halo:0 0 34px rgba(12,15,19,.9),0 2px 12px rgba(12,15,19,.75);--bg:#071518;--ink:#eef0f2;--mute:#a6aeb8;--line:#2b323c;--card:#151a21;--coral:#ff5b4a;--bone:#f3efe8}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
+html{background:var(--bg)}
+/* body stays transparent so the background layers (css/background.css) show through. */
+html,body{margin:0;color:var(--ink)}
 body{font:16px/1.55 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #stage{position:fixed;inset:0;z-index:0;pointer-events:none}
 #stage canvas{display:block;width:100%!important;height:100%!important}
-.glow{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 50% at 50% 55%,#18202a 0%,var(--bg) 70%)}
-nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(5vw,16px) 28px;background:linear-gradient(var(--bg) 45%,rgba(12,15,19,0))}
+/* Backgrounds for both themes, dark and light, are site-wide: css/background.css. */
+/* Paracetamol, the salt in Crocin, drawn faintly behind the capsule: the still version, for visitors
+   without JavaScript. js/ui/moleculeBackground.js draws it in the same place and animates it. */
+.molecule{position:absolute;right:7vw;top:2vh;width:min(40vw,560px);aspect-ratio:260/400;background:rgba(160,225,212,.10);-webkit-mask:url(molecule.svg) center/contain no-repeat;mask:url(molecule.svg) center/contain no-repeat}
+nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(5vw,16px) 28px;background:linear-gradient(var(--bg) 45%,rgba(7,21,24,0))}
 .mark{font:700 19px/1 var(--font);letter-spacing:-.01em;color:var(--ink);text-decoration:none;display:flex;gap:10px;align-items:center;min-height:44px}
 .mark i{width:24px;height:11px;border-radius:6px;background:linear-gradient(90deg,var(--coral) 50%,var(--bone) 50%)}
 .navlinks{display:flex;gap:8px}
 .navbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:rgba(21,26,33,.7);backdrop-filter:blur(10px);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
 .navbtn:hover{border-color:#4a5360}
+/* Switches the opening between light and dark: shows the moon in light, the sun in dark. */
+.theme-btn{width:44px;padding:0;justify-content:center;cursor:pointer;font:inherit}
+.theme-btn .moon,[data-opening=light] .theme-btn .sun{display:none}
+[data-opening=light] .theme-btn .moon{display:block}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
 main{position:relative;z-index:1}
 /* Big headlines; the dark halo keeps them readable where they cross the capsule. */
 h1,h2,.msg{font-weight:600;letter-spacing:-.03em;line-height:1.04;text-wrap:balance;margin:0;text-shadow:var(--halo)}
 .lede{color:#c9ced5;text-shadow:var(--halo);line-height:1.5}
-.hero{height:100vh;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 max(5vw,16px) 8vh}
+.hero{min-height:100vh;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:96px max(5vw,16px) 7vh}
 .hero h1{font-size:clamp(48px,7vw,112px);max-width:12ch}
+.hero h1 span{display:inline-block}
 .hero p{font-size:clamp(18px,1.45vw,22px);max-width:40ch;margin:18px 0 0}
+.hero .search{max-width:480px;margin-top:28px}
+.hero .try{justify-content:flex-start}
 .cue{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:10px;white-space:nowrap}
-.cue span{width:1px;height:40px;background:linear-gradient(var(--mute),transparent)}
+.cue>span{display:flex;align-items:center;gap:10px}
+.cue i{width:1px;height:40px;background:linear-gradient(var(--mute),transparent)}
 .scene{height:140vh;display:flex;align-items:center;padding:0 max(5vw,16px)}
 .scene.r{justify-content:flex-end}
 .panel{width:min(620px,46vw)}
@@ -55,7 +70,8 @@ a.chip:hover{border-color:#4a5360}
 .center{display:grid;justify-items:center;gap:28px;width:min(980px,100%);text-align:center}
 .center .search{max-width:480px}
 .msg{font-size:clamp(46px,6.2vw,100px);max-width:12ch;opacity:0;will-change:transform,opacity,filter}
-.search{width:100%;opacity:0;position:relative}
+.search{width:100%;position:relative}
+.finale .search{opacity:0}
 .search form{display:flex;gap:8px;padding:6px;border-radius:30px;background:rgba(21,26,33,.88);border:1px solid var(--line);backdrop-filter:blur(12px)}
 .search input{flex:1;font:16px var(--font);color:var(--ink);background:transparent;border:0;padding:0 16px;min-height:46px;outline:none}
 .search input::placeholder{color:#7f8893}
@@ -65,6 +81,7 @@ a.chip:hover{border-color:#4a5360}
 .try button:hover{border-color:#4a5360}
 .results{position:absolute;left:0;right:0;top:64px;margin:0;padding:6px;list-style:none;border-radius:18px;background:#141920;border:1px solid var(--line);max-height:42vh;overflow:auto;text-align:left;z-index:3;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .results[hidden]{display:none}
+.search.up .results{top:auto;bottom:calc(100% + 8px)}
 .results li+li{border-top:1px solid var(--line)}
 .results a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;color:var(--ink);text-decoration:none}
 .results a:hover,.results a:focus-visible{background:#1c232c}
@@ -75,9 +92,48 @@ a.chip:hover{border-color:#4a5360}
 .results .all{color:var(--mute);font-size:14px}
 .disc{position:absolute;bottom:20px;left:0;right:0;text-align:center;font-size:13px;color:var(--mute);padding:0 16px;margin:0;opacity:0}
 .anchor{position:absolute;bottom:0;height:1px;width:1px}
-.no3d .msg,.no3d .search,.no3d .disc{opacity:1}
+.no3d .msg,.no3d .finale .search,.no3d .disc{opacity:1}
+/* Light theme (whole page): dark text where text sits on the background; cards keep their colours. */
+html[data-opening=light] nav{background:linear-gradient(rgba(238,242,245,.9) 30%,rgba(238,242,245,0))}
+html[data-opening=light] .mark{color:#0f1c26}
+html[data-opening=light] .mark i{box-shadow:inset 0 0 0 1px #c9d2da}
+html[data-opening=light] .navbtn{background:rgba(255,255,255,.75);border-color:#d3dbe3;color:#0f1c26}
+html[data-opening=light] .navbtn:hover{border-color:#aab6c2}
+html[data-opening=light] .hero h1{color:#0f1c26;text-shadow:none}
+html[data-opening=light] .hero .lede{color:#3f4d5a;text-shadow:none}
+html[data-opening=light] .search form{background:#fff;border-color:#d3dbe3;box-shadow:0 10px 30px rgba(20,40,60,.08)}
+html[data-opening=light] .search input{color:#0f1c26}
+html[data-opening=light] .search input::placeholder{color:#6b7785}
+/* Darker coral on white and on the pale ground, for AA contrast (tags 4.5:1, focus ring 3:1). */
+html[data-opening=light] .results em{color:#c43a2a}
+html[data-opening=light] a:focus-visible,html[data-opening=light] button:focus-visible,html[data-opening=light] input:focus-visible{outline-color:#c43a2a}
+html[data-opening=light] .try{color:#5d6b78;text-shadow:none}
+html[data-opening=light] .try button{background:#fff;border-color:#d3dbe3;color:#0f1c26}
+html[data-opening=light] .results{background:#fff;border-color:#d3dbe3;box-shadow:0 20px 60px rgba(20,40,60,.15)}
+html[data-opening=light] .results li+li{border-color:#e3e8ed}
+html[data-opening=light] .results a{color:#0f1c26}
+html[data-opening=light] .results a:hover,html[data-opening=light] .results a:focus-visible{background:#f1f4f7}
+html[data-opening=light] .results small,html[data-opening=light] .results .info,html[data-opening=light] .results .all{color:#5d6b78}
+html[data-opening=light] .cue{color:#5d6b78}
+html[data-opening=light] .cue i{background:linear-gradient(#5d6b78,transparent)}
+html[data-opening=light]{--halo:0 0 28px rgba(233,238,242,.85),0 1px 10px rgba(233,238,242,.6)}
+html[data-opening=light] .panel h2,html[data-opening=light] .msg{color:#0f1c26}
+html[data-opening=light] .panel .lede{color:#3f4d5a}
+html[data-opening=light] .note,html[data-opening=light] .disc{color:#5d6b78}
+nav,.mark,.navbtn,.hero h1,.lede,.search form,.try,.try button,.cue,.panel h2,.note,.msg,.disc{transition:color .3s,background-color .3s,border-color .3s,box-shadow .3s}
+@media (prefers-reduced-motion:reduce){nav,.mark,.navbtn,.hero h1,.lede,.search form,.try,.try button,.cue,.panel h2,.note,.msg,.disc{transition:none}}
+/* The opening (landing.js) raises these into place. Hidden from the first paint so they do not
+   flash; shown anyway after 4.5 s if the script never runs, and at once without 3D. */
+@media (scripting:enabled) and (prefers-reduced-motion:no-preference){.intro-in{opacity:0;animation:intro-safety .6s 4.5s forwards}}
+@keyframes intro-safety{to{opacity:1}}
+.intro-run .intro-in{animation:none}
+.no3d .intro-in{opacity:1;animation:none}
+/* Without 3D nothing fades the hero copy on scroll: fade it with the background, gone by the halfway point,
+   and hidden from Tab past it (as the 3D path does), so dark text never sits on the darkening ground. */
+.no3d .hero-copy{opacity:clamp(0,calc(var(--opening,1) * 2 - 1),1)}
+.no3d.past-opening .hero-copy{visibility:hidden}
 @media(max-width:760px){
- .hero{flex-direction:column;align-items:flex-start;justify-content:flex-end}
+ .hero{flex-direction:column;align-items:stretch;justify-content:flex-end}
  .cue{display:none}
  .scene,.scene.r{align-items:flex-end;justify-content:stretch;padding-bottom:10vh}
  /* No room beside the copy on phones: the copy sits on a near-solid card, so the capsule never shows through the words. */
@@ -85,4 +141,10 @@ a.chip:hover{border-color:#4a5360}
  .navbtn span{display:none}
  .search button[type=submit]{padding:0 16px}
  .disc{bottom:12px}.disc span{background:rgba(12,15,19,.85);padding:4px 8px;border-radius:8px}
+ .molecule{right:6vw;top:18vh;width:46vw}
+ /* On phones the explainers and the disclaimer sit on dark cards, so their text stays light in both themes. */
+ html[data-opening=light] .panel{--halo:0 0 34px rgba(12,15,19,.9),0 2px 12px rgba(12,15,19,.75)}
+ html[data-opening=light] .panel h2{color:var(--ink)}
+ html[data-opening=light] .panel .lede{color:#c9ced5}
+ html[data-opening=light] .panel .note,html[data-opening=light] .disc{color:var(--mute)}
 }

@@ -280,6 +280,27 @@ test('a file can be read again on request: only what is read differently changes
   await db.close();
 });
 
+test('a re-read also catches a salt read differently when no strength is given', async () => {
+  const db = await freshDb();
+  await approve(db, (await stage(db, FILE_1)).diffId);
+  const saltsOf = async () => (await db.query(
+    `select string_agg(i.normalized_name, ' + ' order by pi.position) as salts
+       from product_ingredients pi join ingredients i on i.id = pi.ingredient_id join products p on p.id = pi.product_id
+      where p.source_key = 'T005'`))[0].salts;
+  const read = await saltsOf();
+  assert.ok(read);
+  // Pretend the earlier import stored T005 under a misread name. It has no strength, so its composition key is empty either way.
+  const [{ id }] = await db.query(`insert into ingredients (name, normalized_name, source_id) values ('Misread Tonic', 'misread tonic', 'pmbi_product_list') returning id`);
+  await db.query(`update product_ingredients set ingredient_id = $1 where product_id = (select id from products where source_key = 'T005')`, [id]);
+
+  const again = await stage(db, FILE_1, { reread: true });
+  const [diff] = await db.query('select changes from import_diffs where id = $1', [again.diffId]);
+  assert.deepEqual(diff.changes.map((c) => [c.key, c.fields]), [['T005', ['salts']]]);
+  await approve(db, again.diffId);
+  assert.equal(await saltsOf(), read, 'approving puts the product back under the salt it is read as');
+  await db.close();
+});
+
 test('a rejected re-read leaves the catalogue and the row links as they were', async () => {
   const db = await freshDb();
   await approve(db, (await stage(db, FILE_1)).diffId);

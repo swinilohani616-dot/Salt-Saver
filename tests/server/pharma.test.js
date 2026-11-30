@@ -63,6 +63,96 @@ test('strength comparison converts units and concentrations', () => {
 
 // ---------------------------------------------------------------- aliases and salt forms
 
+test('spelling slips and doubled names on the Jan Aushadhi list resolve to the salt they mean', () => {
+  const keys = (s) => parse(s).ingredients.map((i) => [i.key, i.saltForm]);
+  assert.deepEqual(keys('Cetrizine Hydrochloride Tablets IP 10mg'), [['cetirizine', 'hydrochloride']]);
+  assert.deepEqual(keys('Levocetrizine Tablets IP 5 mg'), [['levocetirizine', null]]);
+  assert.deepEqual(keys('Nimesulid 100mg, Paracetamol 325mg and Chlorzoxazone 375mg Tablets').map(([k]) => k), ['nimesulide', 'paracetamol', 'chlorzoxazone']);
+  assert.deepEqual(keys('Ibuprofen 100mg and Paracetamol/Acetaminophen 162.5mg Oral Suspension').map(([k]) => k), ['ibuprofen', 'paracetamol']);
+  assert.deepEqual(keys('Telmisartan 40mg + Metoprolol ER 25mg + Chlorthalidon 12.5mg Tablets').map(([k]) => k), ['telmisartan', 'metoprolol', 'chlorthalidone']);
+  assert.deepEqual(keys('Folic Acid 15mg, Cyanocobalamine 500mcg and Nicotinamide 200mg Injection').map(([k]) => k), ['folic acid', 'cyanocobalamin', 'nicotinamide']);
+  assert.deepEqual(keys('Levo-Thyroxine Sodium Tablets IP 100 mcg'), [['levothyroxine', 'sodium']]);
+  assert.deepEqual(keys('Vildaglipitin 100mg Extended Release Tablets'), [['vildagliptin', null]]);
+  assert.deepEqual(keys('Lignocaine (Lidocaine) Hydrochloride Gel IP 2% W/V'), [['lignocaine', 'hydrochloride']]);
+  assert.deepEqual(keys('Metformin Hydrchloride 500mg (Sustained-release) and Glimipride 3mg Tablet IP'), [['metformin', 'hydrochloride'], ['glimepiride', null]]);
+});
+
+test('more spellings from the Jan Aushadhi list resolve to one ingredient each', () => {
+  const read = (s) => {
+    const r = resolver.resolve(s);
+    return [r.key, r.saltForm];
+  };
+  const cases = [
+    ['Duloxetin', 'duloxetine'], ['Paroxetin', 'paroxetine'], ['Cyclosporin', 'cyclosporine'], ['Cyclosporin Capulses', 'cyclosporine'],
+    ['Flupentixole', 'flupentixol'], ['Etophyllin', 'etophylline'], ['Thiocholchicoside', 'thiocolchicoside'], ['Trihexiphenidyl', 'trihexyphenidyl'],
+    ['Beclometasone', 'beclomethasone'], ['Carboxymethlycellulose', 'carboxymethylcellulose'], ['Isosorbidemononitrate', 'isosorbide mononitrate'],
+    ['Methylsalicylate', 'methyl salicylate'], ['L- Ornithin L- Aspartate', 'l ornithine l aspartate'], ['L-Methyl Folate', 'l methylfolate'],
+    ['L-Methylfolate Calcium (Vitamin B9)', 'l methylfolate'], ['Escitalopram Oxalate', 'escitalopram'],
+    ['Diclofenac Dithylamine', 'diclofenac diethylamine'], ['Dosulepin (or Dothiepin)', 'dosulepin'], ['Dosulepine (or Dothiepin)', 'dosulepin'],
+    ['Dosulepin (Dothiepin)', 'dosulepin'], ['Dothiepin', 'dosulepin'], ['N-Acetylcysteine', 'acetylcysteine'],
+  ];
+  for (const [name, key] of cases) assert.equal(read(name)[0], key, name);
+  assert.deepEqual(read('Escitalopram Oxelate'), ['escitalopram', 'oxalate']);
+  assert.deepEqual(read('L-Methylfoate Calcium'), ['l methylfolate', 'calcium']);
+  assert.notEqual(read('Isosorbide')[0], 'isosorbide mononitrate', 'plain "Isosorbide" could be the mononitrate or the dinitrate');
+});
+
+test('a second name in brackets is the same salt, never a second ingredient', () => {
+  const keys = (s) => {
+    const r = parse(s);
+    assert.ok(r.ok, `${s}: ${r.errors.join('; ')}`);
+    return r.ingredients.map((i) => [i.key, i.saltForm]);
+  };
+  assert.deepEqual(keys('Cholecalciferol (Vitamin D3) Drops 800 IU per ml'), [['cholecalciferol', null]]);
+  assert.deepEqual(keys('Dicyclomine Hydrochloride (Dicycloverine) Injection IP 10mg per ml'), [['dicyclomine', 'hydrochloride']]);
+  assert.deepEqual(keys('Saline Nasal Drops (Sodium Chloride 0.65% w/v)'), [['sodium chloride', null]]);
+  assert.deepEqual(keys('Coenzyme Q10 (Ubidecarenone) 100mg and L-Carnitine 500mg Tablets').map(([k]) => k), ['ubidecarenone', 'levocarnitine']);
+  assert.deepEqual(keys('Phytomenadione Injection (Vitamin K1) IP 1mg per 0.5ml'), [['phytomenadione', null]]);
+  assert.deepEqual(keys('Vitamin C Effervescent Tablets (Vitamin C 1000mg, Vitamin D3 400 IU, Zinc 10mg)').map(([k]) => k), ['ascorbic acid', 'cholecalciferol', 'zinc']);
+  // "Calcium (Calcium Carbonate)" restates the salt in full; "(Vitamin B12)" is only a label: mecobalamin is not cyanocobalamin.
+  assert.deepEqual(
+    keys('Calcium (Calcium Carbonate) 1250mg, Vitamin D3 2000 IU, Mecobalamin (Vitamin B12) 1500mcg, L-Methylfolate Calcium (Vitamin B9) 1mg, Pyridoxal-5-Phosphate (Vitamin B6) 20mg Tablets').map(([k]) => k),
+    ['calcium carbonate', 'cholecalciferol', 'methylcobalamin', 'l methylfolate', 'pyridoxal 5phosphate'],
+  );
+});
+
+test('the L- of a salt such as L-tartrate stays with the salt', () => {
+  assert.deepEqual(parse('Methylcobalamin 1500mcg, L- Carnitine L- Tartrate 500mg and Folic Acid 1.5mg Tablets').ingredients.map((i) => [i.key, i.saltForm]),
+    [['methylcobalamin', null], ['levocarnitine', 'tartrate'], ['folic acid', null]]);
+});
+
+test('form, pack and flavour words are not part of a salt name', () => {
+  const read = (s) => {
+    const r = parse(s);
+    return { ok: r.ok, keys: r.ingredients.map((i) => i.key), form: r.dosageForm };
+  };
+  assert.deepEqual(read('Fluconazole Dusting Powder 2% w/w'), { ok: true, keys: ['fluconazole'], form: null });
+  assert.deepEqual(read('Bacitracin 250 IU, Neomycin 5mg, Sulphacetamide 60mg Dusting Powder').keys, ['bacitracin', 'neomycin', 'sulphacetamide']);
+  assert.deepEqual(read('Clotrimazole Mouth Paint 1% w/v'), { ok: true, keys: ['clotrimazole'], form: null });
+  assert.deepEqual(read('Paracetamol 125mg, Chlorpheniramine 1mg and Sodium Citrate 60mg Syrup in Flavour base'), { ok: true, keys: ['paracetamol', 'chlorpheniramine', 'sodium citrate'], form: 'syrup' });
+  assert.deepEqual(read('Syrup of Iron and Folic Acid in a flavoured Base').keys, ['iron', 'folic acid']);
+  assert.deepEqual(read('Feracrylum mouth wash/Gargle 1% w/v (Mint Flavour)'), { ok: true, keys: ['feracrylum'], form: null });
+  assert.deepEqual(read('Potassium Nitrate 5% w/w and Sodium Monofluoro Phosphate 0.7% w/w Toothpaste Gel (Fresh-Mint flavour)').ok, true);
+  assert.deepEqual(read('Cyclosporin Capulses IP 25mg'), { ok: true, keys: ['cyclosporine'], form: 'capsule' });
+  assert.deepEqual(parse('Lignocaine Hydrochloride Injection IP (20ml)').ingredients.map((i) => [i.key, i.saltForm]), [['lignocaine', 'hydrochloride']], '20 ml is the pack');
+  assert.deepEqual(read('Ketoconazole Shampoo 2 % w/v (30ml Pouch)'), { ok: true, keys: ['ketoconazole'], form: null });
+  assert.deepEqual(read('Potassium Nitrate 5% w/w and Sodium Monofluoro Phosphate 0.7% w/w Toothpaste Gel (Fresh-Mint flavour)').keys, ['potassium nitrate', 'sodium monofluorophosphate']);
+  assert.deepEqual(read('Strontium chloride hexahydrate 10% w/w Toothpaste').keys, ['strontium chloride']);
+});
+
+test('a volume outside brackets may be an amount, so it is never dropped as a pack size', () => {
+  assert.equal(parse('Liquid Paraffin 3.75ml and Milk of Magnesia 11.25ml per 15ml Suspension').ok, false, 'these millilitres are the ingredients');
+  assert.equal(parse('Tramadol HCl Injection 50mg 1 ml').ok, false, '50 mg in 1 ml is not read as 50 mg');
+});
+
+test('names that only look alike stay different drugs', () => {
+  const key = (s) => parse(s).ingredients[0]?.key;
+  assert.notEqual(key('S(-)Amlodipine Tablets IP 2.5 mg'), 'amlodipine', 'S-amlodipine is one enantiomer, dosed at half');
+  assert.notEqual(key('Dexchlorpheniramine Maleate Tablets IP 2mg'), 'chlorpheniramine');
+  assert.notEqual(key('Di-Hydralazine Tablets 25mg'), 'hydralazine', 'dihydralazine is its own drug');
+  assert.notEqual(key('Dicloxacillin Capsules 250mg'), 'cloxacillin', 'so is dicloxacillin');
+});
+
 test('alias matching: Indian, INN and US names resolve to one ingredient', () => {
   const key = (n) => resolver.resolve(n).key;
   assert.equal(key('Acetaminophen'), 'paracetamol');

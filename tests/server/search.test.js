@@ -53,6 +53,22 @@ before(async () => {
     "TELH,Telmisartan 40mg and Hydrochlorothiazide 12.5mg Tablets IP,10's,17.53,CVS",
     "ASDR,Aspirin Gastro-resistant Tablets IP 75 mg,14's,4.00,CVS",
     "AMIS,Amlodipine + Enalapril Tablet (5/5 Mg),10's,15.00,CVS",
+    // Rows as the real PMBI list writes them: combinations, a name that cannot be read in full,
+    // spelling variants, a device, and names that only look like "crocine".
+    "PDRO,Paracetamol Drops 100 mg per ml,15 ml,18.00,Analgesic",
+    "PDRP,\"Paracetamol 125 mg, Phenylephrine 2.5 mg and Chlorpheniramine 1 mg Drops\",15 ml,20.00,Analgesic",
+    "PACE,\"Aceclofenac 100Mg, Paracetamol 325Mg And Trypsin-Chymotrypsin 150000Au Tablets\",10's,25.00,Analgesic",
+    "IBU4,Ibuprofen Tablets IP 400 mg,10's,9.08,Analgesic",
+    "IBPA,Ibuprofen 400mg and Paracetamol 325mg Tablets IP,10's,8.25,Analgesic",
+    "IBPS,Ibuprofen 100mg and Paracetamol/Acetaminophen 162.5mg Oral Suspension,60 ml,23.72,Analgesic",
+    "NIMC,\"Nimesulid 100mg, Paracetamol 325mg and Chlorzoxazone 375mg Tablets\",10's,18.75,Analgesic",
+    "CTZ5,Cetirizine Tablets IP 5mg,10's,3.00,Antiallergic",
+    "CTZM,Cetrizine Hydrochloride Tablets IP 10mg,10's,4.00,Antiallergic",
+    "CPP,\"Cetirizine Dihydrochloride 5mg, Phenylephrine Hydrochloride 10mg and Paracetamol 325mg Tablets\",10's,17.54,Antiallergic",
+    "INSG,Insulin Glargine Injection IP 100 IU per ml,3 ml,200.00,Antidiabetic",
+    "INSC,Insulin/Medicine Cooling Case,1 No,150.00,Surgical",
+    "PENT,Pentazocine Injection IP 30 mg per ml,1 ml,10.00,Analgesic",
+    "AMOR,Amorolfine Cream 0.25% w/w,10 g,90.00,Antifungal",
   ].join('\n'), 'ja.csv');
   await approve(brandPriceAdapter, [
     'Medicine Name,Formulation,Dosage forms,Status,Ceiling Price,M.R.P / Unit',
@@ -124,9 +140,10 @@ test('a brand with several strengths gets one group each, and never a generic of
 // ---------------------------------------------------------------- salt search
 
 test('salt search returns the same group, with the branded medicines and the generics', async () => {
-  const bySalt = group(await search('telmisartan'), 'Telmisartan 40 mg');
-  const byBrand = group(await search('telma'), 'Telmisartan 40 mg');
+  const { saltMatch: asSalt, ...bySalt } = group(await search('telmisartan'), 'Telmisartan 40 mg');
+  const { saltMatch: asBrand, ...byBrand } = group(await search('telma'), 'Telmisartan 40 mg');
   assert.deepEqual(bySalt, byBrand, 'a brand name and a salt name lead to the same comparison');
+  assert.deepEqual([asSalt, asBrand], ['only', null], 'which only says how it answers each search');
 });
 
 test('salt search: brands are not crowded out by generics or combinations', async () => {
@@ -147,9 +164,15 @@ test('salt search with a strength keeps only that strength, brands included', as
 });
 
 test('a medicine whose strength or form is not listed is shown, but never in a comparison group', async () => {
+  const body = await search('paracetamol');
+  assert.ok(body.other.some((p) => p.jaDrugCode === 'PDRO'), '"Paracetamol Drops" does not say eye, ear or oral');
+  assert.ok(!body.groups.some((g) => codes(g).includes('PDRO')));
+});
+
+test('a medicine whose salts could not be read is never offered as the salt in its name, only counted', async () => {
   const body = await search('amlodipine');
-  assert.ok(body.other.some((p) => p.jaDrugCode === 'AMIS'));
-  assert.ok(!body.groups.some((g) => codes(g).includes('AMIS')));
+  assert.ok(!everyProduct(body).some((p) => p.jaDrugCode === 'AMIS'), '"(5/5 Mg)" does not say which strength is which salt');
+  assert.equal(body.unconfirmed, 1);
 });
 
 // ---------------------------------------------------------------- what may be compared
@@ -231,6 +254,95 @@ test('a brand checked from its pack can carry its printed MRP', async () => {
   assert.deepEqual([dolo.sourceId, dolo.price.amount, dolo.price.packCount, dolo.price.sourceId, dolo.priceStatus], ['brand_review', 33, 15, 'brand_review', 'verified']);
 });
 
+// ---------------------------------------------------------------- composition accuracy
+
+/** Every product in an answer, from groups and from "other". */
+const everyProduct = (body) => [...body.groups.flatMap((g) => [...g.brands, ...g.generics.map((x) => x.product)]), ...body.other];
+const saltsOf = (p) => p.salts.map((s) => s.name);
+
+test('salt search: only medicines whose listed composition contains the salt, never a name that merely mentions it', async () => {
+  const body = await search('Paracetamol');
+  const products = everyProduct(body);
+  assert.ok(products.length > 0);
+  for (const p of products) assert.ok(saltsOf(p).includes('Paracetamol'), `${p.name} lists ${saltsOf(p).join(' + ') || 'no salts'}`);
+  assert.ok(!products.some((p) => p.jaDrugCode === 'PACE'), 'its composition could not be read, so it is not shown as a paracetamol medicine');
+  assert.equal(body.unconfirmed, 1, 'but the answer says one more listed product mentions it');
+});
+
+test('a combination is never classed as the salt alone', async () => {
+  const body = await search('paracetamol');
+  for (const g of body.groups) assert.equal(g.saltMatch, g.salts.length === 1 ? 'only' : 'combination', g.composition);
+  const other = Object.fromEntries(body.other.map((p) => [p.jaDrugCode, p.saltMatch]));
+  assert.equal(other.PDRO, 'only', 'paracetamol drops are paracetamol alone');
+  assert.equal(other.PDRP, 'combination', 'drops with phenylephrine and chlorpheniramine are a combination');
+  const both = await search('paracetamol + ibuprofen');
+  assert.deepEqual(both.groups.map((g) => [g.composition, g.saltMatch]).find(([c]) => c === 'Ibuprofen 400 mg + Paracetamol 325 mg'), ['Ibuprofen 400 mg + Paracetamol 325 mg', 'only'],
+    'a combination searched by both of its salts is exactly what was asked for');
+});
+
+test('a brand searched by name is shown as it is, never folded away as a combination', async () => {
+  for (const q of ['Crocin', 'Dolo 650', 'combiflam']) {
+    const body = await search(q);
+    assert.ok(body.groups.length > 0, q);
+    for (const g of body.groups) assert.equal(g.saltMatch, null, `${q}: ${g.composition}`);
+  }
+  const ibuprofen = await search('Ibuprofen');
+  assert.equal(group(ibuprofen, 'Ibuprofen 400 mg').saltMatch, 'only');
+  assert.equal(group(ibuprofen, 'Ibuprofen 400 mg + Paracetamol 325 mg').saltMatch, 'combination', 'Combiflam contains ibuprofen, with paracetamol added');
+});
+
+test('upper case, lower case, extra spaces and a partial name give the same answer', async () => {
+  const strip = ({ query, ...rest }) => rest;
+  const expected = strip(await search('Paracetamol'));
+  for (const q of ['paracetamol', 'PARACETAMOL', '  paracetamol   ', 'parace']) assert.deepEqual(strip(await search(q)), expected, q);
+});
+
+test('spelling variants on official labels count as the same salt', async () => {
+  const cetirizine = await search('Cetirizine');
+  assert.ok(codes(group(cetirizine, 'Cetirizine 10 mg')).includes('CTZM'), '"Cetrizine Hydrochloride Tablets" is cetirizine');
+  assert.deepEqual(names(group(cetirizine, 'Cetirizine 10 mg').brands), ['Okacet 10']);
+  const typed = await search('cetrizine');
+  assert.equal(typed.matchedBy, 'name', 'a spelling used on labels is a name, not a guess');
+  assert.deepEqual(typed.groups.map((g) => g.key), cetirizine.groups.map((g) => g.key));
+  const products = everyProduct(await search('paracetamol'));
+  assert.deepEqual(saltsOf(products.find((p) => p.jaDrugCode === 'IBPS')), ['Ibuprofen', 'Paracetamol'], '"Paracetamol/Acetaminophen" is one salt with two names');
+  assert.deepEqual(saltsOf(products.find((p) => p.jaDrugCode === 'NIMC')), ['Nimesulide', 'Paracetamol', 'Chlorzoxazone']);
+});
+
+test('a device is never listed as a medicine of the salt in its name', async () => {
+  const body = await search('insulin');
+  assert.ok(everyProduct(body).some((p) => p.jaDrugCode === 'INSG'));
+  assert.ok(!everyProduct(body).some((p) => p.jaDrugCode === 'INSC'), 'an insulin cooling case contains no insulin');
+  const { body: { suggestions } } = await get('/api/suggest?q=insulin');
+  assert.ok(!suggestions.some((s) => s.type === 'ingredient' && /cooling/i.test(s.label)), 'nor is it suggested as an ingredient');
+  const byName = await search('Insulin/Medicine Cooling Case');
+  assert.deepEqual(byName.other.map((p) => p.jaDrugCode), ['INSC'], 'the device is still found by its own name');
+});
+
+test('a misspelling is read as the closest real name, and nothing that only looks similar is added', async () => {
+  const exact = await search('paracetamol');
+  for (const q of ['paracitamol', 'parasetamol']) {
+    const body = await search(q);
+    assert.deepEqual([body.matchedBy, body.correctedTo], ['similar', 'paracetamol'], q);
+    assert.deepEqual(body.groups.map((g) => g.key), exact.groups.map((g) => g.key), q);
+  }
+  const crocine = await search('crocine');
+  assert.equal(crocine.correctedTo, 'crocin');
+  assert.ok(crocine.groups.length > 0);
+  for (const p of everyProduct(crocine)) assert.deepEqual(saltsOf(p), ['Paracetamol'], `${p.name} is not Crocin`);
+  for (const q of ['xyzrandom123', 'zzzzqq']) {
+    const none = await search(q);
+    assert.deepEqual([none.groups, none.other, none.matchedBy, none.unconfirmed], [[], [], null, 0], q);
+  }
+});
+
+test('no medicine appears twice in one answer', async () => {
+  for (const q of ['Paracetamol', 'Crocin', 'Dolo 650', 'Ibuprofen', 'Cetirizine', 'crocine']) {
+    const ids = everyProduct(await search(q)).map((p) => p.id);
+    assert.deepEqual(ids, [...new Set(ids)], q);
+  }
+});
+
 // ---------------------------------------------------------------- misspellings, and the cost of a search
 
 test('a close misspelling is answered, and marked as similar rather than exact', async () => {
@@ -247,12 +359,18 @@ test('a search makes a single trip to the database', async () => {
   const app = createApp({ db: counted, logger: { error: () => {} }, rateLimitMax: 1000 }).listen(0);
   await new Promise((r) => app.once('listening', r));
   const url = `http://127.0.0.1:${app.address().port}`;
-  await fetch(`${url}/api/status`); // the source status is cached, so it does not count below
-  for (const q of ['telma', 'paracetamol']) {
+  try {
+    await fetch(`${url}/api/status`); // the source status is cached, so it does not count below
+    for (const q of ['telma', 'paracetamol']) {
+      sql.length = 0;
+      const body = await (await fetch(`${url}/api/search?q=${q}`)).json();
+      assert.ok(body.groups.some((g) => g.generics.some((x) => x.product.price)), 'generics and prices are included');
+      assert.equal(sql.length, 1, q);
+    }
     sql.length = 0;
-    const body = await (await fetch(`${url}/api/search?q=${q}`)).json();
-    assert.ok(body.groups.some((g) => g.generics.some((x) => x.product.price)), 'generics and prices are included');
-    assert.equal(sql.length, 1, q);
+    await (await fetch(`${url}/api/search?q=paracetmol`)).json();
+    assert.equal(sql.length, 2, 'a misspelling costs one more trip: the closest name is looked up, then searched');
+  } finally {
+    await new Promise((r) => app.close(r));
   }
-  await new Promise((r) => app.close(r));
 });

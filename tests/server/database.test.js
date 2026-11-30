@@ -341,11 +341,21 @@ test('the API returns a friendly 503 when the database fails', async () => {
 });
 
 test('the local server serves the site but not the server code, database files or .env', async () => {
-  for (const path of ['/', '/search.html', '/cart.html', '/js/landing.js', '/css/landing.css', '/js/app.js', '/css/styles.css', '/data/sample-data.json']) {
+  for (const path of ['/', '/search.html', '/cart.html', '/js/landing.js', '/css/landing.css', '/js/openingBoot.js', '/js/core/openingTheme.js', '/css/molecule.svg', '/js/background.js', '/js/ui/moleculeBackground.js', '/js/core/molecules.js', '/css/background.css', '/js/ui/themeToggle.js', '/js/app.js', '/css/styles.css', '/data/sample-data.json']) {
     assert.equal((await fetch(`${server.url}${path}`)).status, 200, path);
   }
   assert.match(await (await fetch(`${server.url}/`)).text(), /js\/landing\.js/, 'the front page is the landing page');
   assert.match(await (await fetch(`${server.url}/search.html`)).text(), /id="search-input"/, 'search.html is the search page');
+  for (const page of ['/', '/search.html', '/cart.html']) {
+    const html = await (await fetch(`${server.url}${page}`)).text();
+    assert.match(html, /css\/background\.css/, `${page} loads the shared molecule background styles`);
+    assert.match(html, /js\/background\.js/, `${page} loads the shared molecule background`);
+    assert.match(html, /class="site-bg"/, `${page} has the background layer`);
+    assert.match(html, /class="site-bg-light"/, `${page} has the light-theme background layer`);
+    assert.match(html, /js\/openingBoot\.js/, `${page} sets the light/dark theme before the first paint`);
+    assert.match(html, /id="opening-theme"/, `${page} has the light/dark button`);
+    assert.doesNotMatch(html, /class="opening-bg"/, `${page}: the old opening-only light layer is gone`);
+  }
   for (const path of ['/server/db.js', '/db/migrations/001_initial_schema.sql', '/.env', '/package.json', '/node_modules/pg/package.json', '/js/../server/db.js']) {
     assert.equal((await fetch(`${server.url}${path}`)).status, 404, path);
   }

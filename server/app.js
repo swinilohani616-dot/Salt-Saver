@@ -178,19 +178,23 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
   api.get('/search', limited, handle(async (req, res) => {
     const q = readQuery(req);
     const [found, { sources, counts }] = await Promise.all([searchProducts(db, q), cachedStatus()]);
-    const { groups, other, notEquivalent } = groupProducts(found.products);
+    const { groups, other, notEquivalent } = groupProducts(found.products, { searchedKeys: found.matchedKeys });
     const ceilings = counts.ceilingPrices > 0 ? await ceilingsForGroups(db, groups) : new Map();
     res.json({
       query: q,
       matchedBy: found.matchedBy,
+      correctedTo: found.correctedTo,
+      // saltMatch, on each group and other product: 'only' (just the searched salts), 'combination' (other salts
+      // added) or null (a name search). A combination is never presented as the salt alone.
       groups: groups.map(({ compositionKey, ...g }) => ({
         ...g,
         brands: g.brands.map(productSummary),
         generics: g.generics.map((x) => ({ product: productSummary(x.product), matches: x.matches })),
         ceilings: ceilings.get(g.key) ?? [],
       })),
-      other: other.map(productSummary),
+      other: other.map((p) => ({ ...productSummary(p), saltMatch: p.saltMatch })),
       notEquivalent,
+      unconfirmed: found.unconfirmed, // listed products that only mention the salt in their name; not shown
       truncated: found.truncated,
       disclaimer: DISCLAIMER,
       sources: { janAushadhi: sourceBrief(sources, CANDIDATE_SOURCE), brandPrices: sourceBrief(sources, BRAND_PRICE_SOURCE), nppa: sourceBrief(sources, 'nppa_ceiling_prices') },

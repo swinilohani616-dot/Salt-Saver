@@ -176,9 +176,10 @@ function render(state) {
       renderInto(
         container,
         safetyReminder(body),
-        body.matchedBy === 'similar' && el('p', { class: 'similar-note', role: 'status' }, icon('info-circle', 'me-2'), MESSAGES.similar(search.query)),
+        body.matchedBy === 'similar' && el('p', { class: 'similar-note', role: 'status' }, icon('info-circle', 'me-2'), MESSAGES.similar(search.query, body.correctedTo)),
         el('div', { class: `result-groups${animate ? '' : ' is-static'}` }, resultGroups(body, context, search.query)),
         body.notEquivalent > 0 && el('p', { class: 'not-shown-note' }, icon('info-circle', 'me-1'), MESSAGES.notShown(body.notEquivalent)),
+        body.unconfirmed > 0 && el('p', { class: 'not-shown-note' }, icon('info-circle', 'me-1'), MESSAGES.unconfirmed(body.unconfirmed, search.query)),
         body.truncated && el('p', { class: 'not-shown-note' }, icon('info-circle', 'me-1'), MESSAGES.TRUNCATED),
       );
       break;

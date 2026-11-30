@@ -18,6 +18,9 @@ import { packSaving, brandPackSaving, brandReference, matchWith, compareResults,
 import { getReferences, saveReference, getEntered, saveEntered, clearReferences } from '../js/services/referenceService.js';
 import { medicineCardModel, PRICE_TAGS } from '../js/core/cardModel.js';
 import * as storage from '../js/services/storage.js';
+import { pickOpeningTheme, openingFade } from '../js/core/openingTheme.js';
+import { MOLECULES, morphSources, wrapOffset, moleculeExtent } from '../js/core/molecules.js';
+import { resultSections } from '../js/core/resultSections.js';
 
 /** A basket line: synthetic test values. */
 const LINE = (packsPerMonth, extra = {}) => ({
@@ -733,5 +736,105 @@ export function registerTests({ test }, sampleData) {
   test('comparison basket: baskets saved before this change still load', (a) => {
     a.equal(sanitizeBasket([LINE(2)])[0].enteredMrp, 32);
     a.equal(sanitizeBasket([{ ...LINE(1), enteredMrp: null }]).length, 0, 'a half-filled reference is dropped');
+  });
+
+  // ---------- front page opening theme ----------
+  test('opening theme: a stored choice wins, otherwise the device setting', (a) => {
+    a.equal(pickOpeningTheme('light', true), 'light');
+    a.equal(pickOpeningTheme('dark', false), 'dark');
+    a.equal(pickOpeningTheme(null, true), 'dark');
+    a.equal(pickOpeningTheme('purple', false), 'light', 'junk is ignored');
+    a.equal(pickOpeningTheme(undefined, false), 'light');
+  });
+
+  test('opening fade: 1 at the top, 0 after 90% of a screen', (a) => {
+    a.equal(openingFade(0, 1000), 1);
+    a.equal(openingFade(450, 1000), 0.5);
+    a.equal(openingFade(900, 1000), 0);
+    a.equal(openingFade(5000, 1000), 0);
+    a.equal(openingFade(-50, 1000), 1, 'overscroll at the top');
+    a.equal(openingFade(100, 0), 1);
+  });
+
+  // ---------- background molecules ----------
+  const formula = (m) => Object.fromEntries(['C', 'N', 'O'].map((el) => [el, m.atoms.filter((atom) => atom.el === el).length]).filter(([, n]) => n));
+
+  test('background molecules: the drawings have the real formulas (heavy atoms)', (a) => {
+    const byName = Object.fromEntries(MOLECULES.map((m) => [m.name, formula(m)]));
+    a.deepEqual(byName.Paracetamol, { C: 8, N: 1, O: 2 }, 'C8H9NO2');
+    a.deepEqual(byName.Aspirin, { C: 9, O: 4 }, 'C9H8O4');
+    a.deepEqual(byName.Metformin, { C: 4, N: 5 }, 'C4H11N5');
+    a.deepEqual(byName.Ibuprofen, { C: 13, O: 2 }, 'C13H18O2');
+  });
+
+  test('background molecules: every bond joins two atoms one bond-length apart', (a) => {
+    for (const m of MOLECULES) {
+      for (const [i, j, order] of m.bonds) {
+        a.ok(m.atoms[i] && m.atoms[j], `${m.name}: bond ${i}-${j} joins real atoms`);
+        const d = Math.hypot(m.atoms[i].x - m.atoms[j].x, m.atoms[i].y - m.atoms[j].y);
+        a.ok(Math.abs(d - 1) < 0.01, `${m.name}: bond ${i}-${j} is ${d.toFixed(3)} long`);
+        a.ok(order === 1 || order === 2, `${m.name}: bond ${i}-${j} order ${order}`);
+      }
+    }
+  });
+
+  test('background molecules: centred, no atoms on top of each other, rings closed, labels only on N and O', (a) => {
+    for (const m of MOLECULES) {
+      const { minX, maxX, minY, maxY } = moleculeExtent(m);
+      a.ok(Math.abs(minX + maxX) < 1e-9 && Math.abs(minY + maxY) < 1e-9, `${m.name} is centred`);
+      m.atoms.forEach((p, i) => m.atoms.forEach((q, j) => {
+        if (i < j) a.ok(Math.hypot(p.x - q.x, p.y - q.y) > 0.9, `${m.name}: atoms ${i} and ${j} overlap`);
+      }));
+      for (const ring of m.rings) {
+        ring.forEach((i, k) => {
+          const j = ring[(k + 1) % ring.length];
+          a.ok(m.bonds.some(([x, y]) => (x === i && y === j) || (x === j && y === i)), `${m.name}: ring bond ${i}-${j}`);
+        });
+      }
+      for (const atom of m.atoms) a.equal(Boolean(atom.label), atom.el !== 'C', `${m.name}: ${atom.el} label`);
+    }
+  });
+
+  test('background molecules: a morph starts every new atom from an atom of the old molecule', (a) => {
+    const [para, asp] = MOLECULES;
+    const src = morphSources(para, asp);
+    a.equal(src.length, asp.atoms.length);
+    a.ok(src.every((i) => Number.isInteger(i) && i >= 0 && i < para.atoms.length));
+    a.deepEqual(morphSources(para, para), para.atoms.map((_, i) => i), 'a molecule maps onto itself');
+  });
+
+  // ---------- search result sections ----------
+  test('resultSections: after a salt search, combinations are folded under the medicines that are the salt alone', (a) => {
+    const g = (key, saltMatch) => ({ key, saltMatch });
+    const body = {
+      groups: [g('para500', 'only'), g('para+caffeine', 'combination'), g('crocin650', null)],
+      other: [{ id: 'drops', saltMatch: 'only' }, { id: 'cold-drops', saltMatch: 'combination' }],
+    };
+    const s = resultSections(body);
+    a.deepEqual(s.main.map((x) => x.key), ['para500', 'crocin650'], 'a group found by brand name is never folded');
+    a.deepEqual(s.combinations.map((x) => x.key), ['para+caffeine']);
+    a.deepEqual(s.other.map((x) => x.id), ['drops']);
+    a.deepEqual(s.otherCombinations.map((x) => x.id), ['cold-drops'], 'a combination is never listed with the salt alone, even when it cannot be compared');
+    a.equal(s.onlyCombinations, false);
+  });
+
+  test('resultSections: when only combinations contain the salt, they are shown open, not hidden', (a) => {
+    const s = resultSections({ groups: [{ key: 'x', saltMatch: 'combination' }], other: [] });
+    a.equal(s.onlyCombinations, true);
+    a.deepEqual([s.main.length, s.combinations.length], [0, 1]);
+    a.deepEqual(resultSections({ groups: [], other: [] }).onlyCombinations, false, 'an empty answer is not "only combinations"');
+  });
+
+  test('search notes say what was corrected and what was left out', (a) => {
+    a.equal(MESSAGES.similar('crocine', 'crocin'), 'No exact match for "crocine". Showing results for "crocin"; check that this is your medicine.');
+    a.ok(MESSAGES.unconfirmed(1, 'Paracetamol').startsWith('1 more listed product mentions "Paracetamol" in its name'));
+    a.ok(MESSAGES.unconfirmed(3, 'Paracetamol').includes('3 more listed products mention "Paracetamol" in their name'));
+  });
+
+  test('background molecules: wrapOffset cycles a molecule back in below the screen', (a) => {
+    a.equal(wrapOffset(0, 100, 1000), 0);
+    a.equal(wrapOffset(-150, 100, 1000), 850);
+    a.equal(wrapOffset(950, 100, 1000), -50);
+    a.equal(wrapOffset(-5150, 100, 1000), 850, 'far down the page');
   });
 }
