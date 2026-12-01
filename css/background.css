@@ -4,26 +4,28 @@
  *   .site-bg-light  porcelain white with soft mint and blue light (the light theme); it fades in
  *                   over .site-bg when <html data-opening="light">, so switching is smooth
  *   .mol-canvas     the animated molecules, drawn by js/ui/moleculeBackground.js
- * Decorative only: hidden from assistive technology, never takes clicks, gone in print and
- * in high contrast. Pages keep their body background transparent so these layers show.
+ * Decorative only: hidden from assistive technology, never takes clicks, gone in print.
+ * Pages keep their body background transparent so these layers show.
  *
  * Theme colours for the molecules, read by js/ui/moleculeBackground.js ("R G B" and an alpha):
  * three stroke tints (one per molecule, in turn) and the glow that travels along bonds.
  */
 :root{--mol-ink-1:160 225 212;--mol-ink-2:160 225 212;--mol-ink-3:160 225 212;--mol-alpha:.1;--mol-glow:178 244 228;--mol-glow-alpha:.42}
 /* Light: muted teal, soft blue-green and a subtle cyan, a little stronger so they read on white. */
-[data-opening=light]:not([data-contrast=high]){--mol-ink-1:40 118 122;--mol-ink-2:38 104 134;--mol-ink-3:22 128 156;--mol-alpha:.15;--mol-glow:52 186 196;--mol-glow-alpha:.34}
+[data-opening=light]{--mol-ink-1:40 118 122;--mol-ink-2:38 104 134;--mol-ink-3:22 128 156;--mol-alpha:.15;--mol-glow:52 186 196;--mol-glow-alpha:.34}
 html{background:#061215}
-[data-opening=light]:not([data-contrast=high]){background:#e9eef2}
+[data-opening=light]{background:#e9eef2}
 .site-bg,.site-bg-light,.mol-canvas{position:fixed;inset:0;pointer-events:none}
 .site-bg{z-index:-3;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E") 0 0/180px,radial-gradient(55% 60% at 68% 48%,#15434a 0%,rgba(21,67,74,0) 70%),radial-gradient(45% 45% at 8% 95%,rgba(127,216,181,.12),transparent 70%),linear-gradient(160deg,#0a1c21 0%,#061215 60%,#040c0e 100%)}
 .site-bg-light{z-index:-2;opacity:0;transition:opacity .6s ease;background:radial-gradient(55% 55% at 70% 42%,#fff 0%,rgba(255,255,255,0) 70%),radial-gradient(45% 50% at 10% 85%,rgba(166,227,204,.45),transparent 70%),radial-gradient(40% 45% at 95% 95%,rgba(170,198,236,.45),transparent 70%),#e9eef2}
-[data-opening=light]:not([data-contrast=high]) .site-bg-light{opacity:1}
+[data-opening=light] .site-bg-light{opacity:1}
 .mol-canvas{z-index:-1;display:block;width:100%;height:100%;opacity:0;transition:opacity 1.2s ease}
 .mol-canvas.ready{opacity:1}
 /* The still drawing (front page) stays for visitors without JavaScript and hands over to the canvas. */
 .site-bg .molecule{transition:opacity 1.2s ease}
 .mol-live .site-bg .molecule{opacity:0}
-[data-contrast='high'] .site-bg,[data-contrast='high'] .site-bg-light,[data-contrast='high'] .mol-canvas{display:none}
+/* Front page only (it alone has the capsule's .finale): the scroll ends at the closing search and stays
+   there, with no elastic bounce past it from leftover trackpad or touch momentum. */
+html:has(.finale){overscroll-behavior-y:none}
 @media (prefers-reduced-motion:reduce){.mol-canvas,.site-bg-light,.site-bg .molecule{transition:none}}
 @media print{.site-bg,.site-bg-light,.mol-canvas{display:none}html{background:#fff}}

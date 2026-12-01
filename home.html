@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Find Jan Aushadhi generics with the same active salt as your branded medicine, compare official prices, and plan your monthly medicines.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'">
+<title>SaltSaver — Save on medicines with same-salt generics</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+<link rel="stylesheet" href="css/background.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/roleModal.css">
+<script src="js/openingBoot.js"></script>
+</head>
+<body>
+<!-- Home page: the website designed after the reference, without the capsule intro (that is index.html). -->
+<div class="site-bg" aria-hidden="true"></div>
+<div class="site-bg-light" aria-hidden="true"></div>
+<!-- Top bar, laid out like the reference design (css/site.css), as on the search and basket pages -->
+<header class="ss-topbar h-topbar" id="h-topbar">
+ <nav class="ss-bar" aria-label="Site">
+  <div class="ss-wrap ss-bar-in">
+   <a class="ss-logo" href="home.html"><i aria-hidden="true"></i><span><b>SaltSaver</b><small>Generic Medicine Substitute Finder</small></span></a>
+   <ul class="ss-links">
+    <li><a href="home.html" aria-current="page">Home</a></li>
+    <li><a href="search.html">Find Medicines</a></li>
+    <li><a href="#how">How It Works</a></li>
+    <li><a href="#compare">Compare Prices</a></li>
+   </ul>
+   <div class="ss-actions">
+    <a class="ss-btn ss-square h-topbar-search" href="search.html" aria-label="Find medicines"><i class="bi bi-search" aria-hidden="true"></i></a>
+    <a class="ss-btn ss-square" href="cart.html" id="h-topbar-basket" aria-label="Open your basket"><i class="bi bi-cart3" aria-hidden="true"></i><span class="ss-count" id="h-topbar-count" aria-hidden="true"></span></a>
+    <button type="button" class="ss-btn ss-square ss-theme" id="opening-theme" aria-label="Switch to light theme" title="Switch to light theme"><i class="bi bi-sun theme-sun" aria-hidden="true"></i><i class="bi bi-moon theme-moon" aria-hidden="true"></i></button>
+    <a class="ss-btn ss-btn-coral" href="search.html">Get Started<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+   </div>
+  </div>
+ </nav>
+</header>
+<main id="top">
+ <div class="home" id="home">
+
+  <!-- 1. Hero: two columns, search on the left and an image card on the right -->
+  <section class="h-hero" aria-labelledby="h-hero-title">
+   <div class="h-wrap h-hero-grid">
+    <div class="h-hero-copy">
+     <p class="h-chip-label"><i class="bi bi-patch-check" aria-hidden="true"></i>Official Jan Aushadhi prices</p>
+     <h2 class="h-display" id="h-hero-title">The smarter way to save on medicines.</h2>
+     <p class="h-lead">Find Jan Aushadhi generics with the same active salt as your branded medicine. Compare official prices, understand the salt, and make an informed choice with your doctor.</p>
+     <div class="h-search">
+      <form class="h-search-form" role="search" action="search.html" autocomplete="off">
+       <label class="vh" for="mq">Search a brand or active salt</label>
+       <span class="h-search-field"><i class="bi bi-search" aria-hidden="true"></i><input id="mq" name="q" type="search" placeholder="Search brand or active salt (e.g. Crocin, Paracetamol, Telma)…" aria-controls="h-suggest" maxlength="60" spellcheck="false"></span>
+       <button type="submit" class="h-btn h-btn-coral">Search Medicines<i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+      </form>
+      <ul class="h-suggest" id="h-suggest" hidden></ul>
+      <p class="vh" id="h-suggest-status" aria-live="polite"></p>
+      <div class="h-frequent" id="h-frequent"><span class="h-caps">Frequent:</span></div>
+     </div>
+     <ul class="h-points">
+      <li><span aria-hidden="true"><i class="bi bi-check-lg"></i></span>Official PMBI and NPPA prices</li>
+      <li><span aria-hidden="true"><i class="bi bi-capsule"></i></span>Same-salt generic discovery</li>
+      <li><span aria-hidden="true"><i class="bi bi-shield-check"></i></span>Verified salt, strength and form</li>
+     </ul>
+    </div>
+    <div class="h-hero-media">
+     <figure class="h-hero-image">
+      <img src="docs/screenshots/home.png" alt="The SaltSaver capsule" width="1600" height="900">
+      <figcaption class="h-hero-overlay">
+       <span class="h-tile coral" aria-hidden="true"><i class="bi bi-percent"></i></span>
+       <span class="h-hero-overlay-text"><b id="h-hero-stat">Official prices</b><small id="h-hero-note">Jan Aushadhi (PMBI) and NPPA price lists</small></span>
+       <i class="bi bi-arrow-repeat h-hero-overlay-icon" aria-hidden="true"></i>
+      </figcaption>
+     </figure>
+     <div class="h-badge-card">
+      <span class="h-tile mint" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+      <span><b>Verified matches</b><small>Same salt · strength · form</small></span>
+     </div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 2. How SaltSaver works: three step cards -->
+  <section class="h-section h-low" id="how" aria-labelledby="h-how-title">
+   <div class="h-wrap">
+    <header class="h-intro h-centered">
+     <p class="h-caps h-kicker">How SaltSaver works</p>
+     <h2 id="h-how-title">Three simple steps to lower medicine costs.</h2>
+     <p>SaltSaver compares the active salt in your branded medicine with the official Jan Aushadhi list, then shows the generic and what you could save.</p>
+    </header>
+    <div class="h-steps">
+     <article class="h-card h-step">
+      <div class="h-step-top"><span class="h-step-num" aria-hidden="true">01</span><span class="h-tile mint" aria-hidden="true"><i class="bi bi-search"></i></span></div>
+      <h3>Search Medicine</h3>
+      <p>Enter the brand name of your medicine, like Crocin, or its active salt, like Paracetamol.</p>
+      <a class="h-step-link" href="search.html">Search by brand or salt<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+     </article>
+     <article class="h-card h-step">
+      <div class="h-step-top"><span class="h-step-num" aria-hidden="true">02</span><span class="h-tile bone" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></span></div>
+      <h3>Compare Alternatives</h3>
+      <p>See the Jan Aushadhi generic with the same salt, strength, form and release type, and its official price.</p>
+      <a class="h-step-link" href="#compare">Same-salt matching<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+     </article>
+     <article class="h-card h-step">
+      <div class="h-step-top"><span class="h-step-num" aria-hidden="true">03</span><span class="h-tile coral" aria-hidden="true"><i class="bi bi-piggy-bank"></i></span></div>
+      <h3>Discover Savings</h3>
+      <p>Add your medicines to the basket to see your monthly and yearly saving, and print it for your pharmacist.</p>
+      <a class="h-step-link" href="#basket">Monthly basket<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+     </article>
+    </div>
+   </div>
+  </section>
+
+  <!-- 3. Compare Prices: each medicine in your basket against its brand (live official records, js/home.js renderCompare) -->
+  <section class="h-section" id="compare" aria-labelledby="h-compare-title">
+   <div class="h-wrap">
+    <header class="h-intro h-intro-row">
+     <div>
+      <p class="h-caps h-kicker">Transparent equivalence</p>
+      <h2 id="h-compare-title">Compare branded vs. verified generic alternatives</h2>
+      <p>Every generic below is matched on the same active salt, strength, dosage form and release type. Brand MRPs come from NPPA Pharma Sahi Daam and Jan Aushadhi MRPs from the PMBI list.</p>
+     </div>
+     <p class="h-note-pill"><span class="h-dot" aria-hidden="true"></span>Verified matches only</p>
+    </header>
+    <div class="h-compare" id="h-compare" aria-live="polite" aria-busy="true"><div class="h-skel" aria-hidden="true"></div><div class="h-skel" aria-hidden="true"></div></div>
+    <div class="h-safeguard"><i class="bi bi-info-circle" aria-hidden="true"></i><p><strong>Safe switching:</strong> a verified match has the same active salt, strength, dosage form and release type as the brand, and both prices come from official government lists. Always confirm a change of medicine with your doctor or pharmacist.</p></div>
+   </div>
+  </section>
+
+  <!-- 4. Savings statistics -->
+  <section class="h-section h-low" id="impact" aria-labelledby="h-impact-title">
+   <div class="h-wrap h-impact-grid">
+    <div>
+     <p class="h-caps h-kicker">Savings and impact</p>
+     <h2 id="h-impact-title">Small changes. Meaningful savings.</h2>
+     <p class="h-body">A Jan Aushadhi generic contains the same active salt as the brand, usually for a fraction of the price. These bars use the official MRPs of two live example comparisons.</p>
+     <div class="h-card h-spend">
+      <h3>Where does your money go, per tablet?</h3>
+      <div class="h-spend-rows" id="h-spend"><p class="h-muted">Loading official prices…</p></div>
+      <div class="h-legend"><span><i class="h-legend-dot generic" aria-hidden="true"></i>Jan Aushadhi price</span><span><i class="h-legend-dot saving" aria-hidden="true"></i>Saving against the brand MRP</span></div>
+     </div>
+    </div>
+    <div class="h-stats">
+     <div class="h-card h-stat"><span class="h-stat-num" id="h-stat-best">—</span><p class="h-stat-title">Lower price per tablet</p><p class="h-stat-text">The largest difference in the live example comparisons, brand MRP against Jan Aushadhi MRP.</p></div>
+     <div class="h-card h-stat"><span class="h-stat-num" id="h-stat-ja">—</span><p class="h-stat-title">Jan Aushadhi Medicines</p><p class="h-stat-text">On the official PMBI product list that SaltSaver searches and compares.</p></div>
+     <div class="h-card h-stat"><span class="h-stat-num mint" id="h-stat-brands">—</span><p class="h-stat-title">Verified Brand MRPs</p><p class="h-stat-text">Checked against NPPA Pharma Sahi Daam, with the source and date on every price.</p></div>
+    </div>
+   </div>
+  </section>
+
+  <!-- 5. Prescription basket with total savings (this device) -->
+  <section class="h-section" id="basket" aria-labelledby="h-basket-title">
+   <div class="h-wrap">
+    <header class="h-intro">
+     <p class="h-caps h-kicker">Your prescription basket</p>
+     <h2 id="h-basket-title">Plan your medicines. Track your savings.</h2>
+     <p>Add the medicines you take every month to your basket to see what you pay now, the Jan Aushadhi price, and your monthly and yearly saving.</p>
+    </header>
+    <div class="h-card h-basket" id="h-basket"><p class="h-muted">Loading your basket…</p></div>
+    <p class="vh" id="h-basket-status" aria-live="polite"></p>
+   </div>
+  </section>
+
+  <!-- 6. Three feature cards. Each preview is a live record from the example comparisons or your basket (js/home.js renderPreviews). -->
+  <section class="h-section h-low" id="features" aria-labelledby="h-features-title">
+   <div class="h-wrap">
+    <header class="h-intro h-centered h-intro-wide">
+     <p class="h-caps h-kicker">Why SaltSaver</p>
+     <h2 id="h-features-title">Designed for confident medicine choices.</h2>
+    </header>
+    <div class="h-features">
+     <article class="h-card h-feature">
+      <div class="h-feature-img"><div class="h-prev" id="h-prev-price" aria-hidden="true"></div><span class="h-feature-tag">Official prices</span></div>
+      <div class="h-feature-body">
+       <h3>Transparent Price Comparison</h3>
+       <p>Compare brand MRPs from NPPA with Jan Aushadhi MRPs from the PMBI list, with the source and date on every price.</p>
+       <a class="h-step-link" href="search.html">Search medicines<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+     </article>
+     <article class="h-card h-feature">
+      <div class="h-feature-img"><div class="h-prev" id="h-prev-salt" aria-hidden="true"></div><span class="h-feature-tag">Active salts</span></div>
+      <div class="h-feature-body">
+       <h3>Personalized Medicine Discovery</h3>
+       <p>Search the brand you take or its salt. SaltSaver matches the salt, strength, form and release type, and you can compare with the MRP on your own pack.</p>
+       <a class="h-step-link" href="search.html?q=Paracetamol">Try Paracetamol<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+     </article>
+     <article class="h-card h-feature">
+      <div class="h-feature-img"><div class="h-prev" id="h-prev-month" aria-hidden="true"></div><span class="h-feature-tag">Monthly basket</span></div>
+      <div class="h-feature-body">
+       <h3>Smarter Monthly Planning</h3>
+       <p>Keep your regular medicines in one basket on this device, set packs per month, and print the list for your doctor or pharmacist.</p>
+       <a class="h-step-link" href="cart.html">Open your basket<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+     </article>
+    </div>
+   </div>
+  </section>
+
+  <!-- 7. Call to action -->
+  <section class="h-section" id="start" aria-labelledby="h-cta-title">
+   <div class="h-wrap">
+    <div class="h-cta">
+     <p class="h-chip-label on-dark"><i class="bi bi-shield-check" aria-hidden="true"></i>Confirm before you switch</p>
+     <h2 id="h-cta-title">Your health matters. So does your budget.</h2>
+     <p class="h-cta-text">Start comparing medicine prices and find verified, affordable Jan Aushadhi alternatives today. It takes less than a minute to check your medicine's salt.</p>
+     <div class="h-cta-actions">
+      <a class="h-btn h-btn-coral" href="search.html">Explore Medicines<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a class="h-btn h-btn-ghost" href="#how">How SaltSaver Works</a>
+     </div>
+    </div>
+   </div>
+  </section>
+ </div>
+</main>
+
+<footer class="h-footer">
+ <div class="h-wrap">
+  <div class="h-card h-disclaimer" id="disclaimer">
+   <span class="h-tile mint" aria-hidden="true"><i class="bi bi-shield-check"></i></span>
+   <div>
+    <h2>Important Medical Disclaimer</h2>
+    <p>SaltSaver is an informational medicine price comparison service. Always confirm the salt, dosage and suitability with your doctor or pharmacist before switching medicines. Savings are estimates. SaltSaver does not sell medicines or give medical advice.</p>
+   </div>
+  </div>
+  <div class="h-foot-grid">
+   <div class="h-foot-brand">
+    <a class="ss-logo" href="home.html"><i aria-hidden="true"></i><span><b>SaltSaver</b><small>Generic Medicine Substitute Finder</small></span></a>
+    <p>SaltSaver makes medicines more affordable by finding generic alternatives with the same active salt, using official government price lists.</p>
+    <p class="h-foot-pill"><i class="bi bi-patch-check" aria-hidden="true"></i>Prices from official government lists</p>
+   </div>
+   <div class="h-foot-cols">
+    <div class="h-foot-col" role="navigation" aria-label="Footer">
+     <h2>Platform</h2>
+     <ul>
+      <li><a href="search.html">Find Medicines</a></li>
+      <li><a href="#how">How It Works</a></li>
+      <li><a href="#compare">Compare Prices</a></li>
+      <li><a href="cart.html">Monthly Basket</a></li>
+     </ul>
+    </div>
+    <div class="h-foot-col">
+     <h2>Official Sources</h2>
+     <ul>
+      <li><a href="https://janaushadhi.gov.in/product-portfolio/product-mrp-list" target="_blank" rel="noopener noreferrer">Jan Aushadhi MRP list</a></li>
+      <li><a href="https://nppaipdms.gov.in/NPPA/PharmaSahiDaam/searchMedicine" target="_blank" rel="noopener noreferrer">NPPA Pharma Sahi Daam</a></li>
+      <li><a href="https://www.nppa.gov.in/en/compendiumofprice" target="_blank" rel="noopener noreferrer">NPPA Compendium</a></li>
+     </ul>
+    </div>
+    <div class="h-foot-col">
+     <h2>Data Freshness</h2>
+     <p id="data-sources">Prices come from official government lists.</p>
+    </div>
+   </div>
+  </div>
+  <div class="h-foot-base">
+   <p>© 2026 SaltSaver. A free medicine price guide, not a pharmacy.</p>
+   <p><i class="bi bi-capsule" aria-hidden="true"></i>Same salt. Smaller bill.</p>
+  </div>
+ </div>
+</footer>
+
+<!-- The role pop-up, the same as on the search and basket pages (js/ui/roleSelector.js, css/roleModal.css) -->
+ <div class="modal fade" id="role-modal" tabindex="-1" aria-labelledby="role-modal-title" aria-describedby="role-modal-desc" aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered">
+     <div class="modal-content">
+       <div class="modal-header">
+         <h2 class="modal-title h4" id="role-modal-title">Who is using SaltSaver today?</h2>
+         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+       </div>
+       <div class="modal-body">
+         <p id="role-modal-desc" class="mb-3">Select your role. You can change it anytime from the top bar of Find Medicines.</p>
+         <div id="role-options" class="d-grid gap-2"></div>
+       </div>
+     </div>
+   </div>
+ </div>
+<script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script type="module" src="js/background.js"></script>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

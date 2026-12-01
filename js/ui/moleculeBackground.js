@@ -5,7 +5,7 @@
  * drawing moves slower than the page as you scroll (parallax).
  *
  * Decorative only: aria-hidden, never takes clicks, about 30 frames a second, paused with the
- * tab, nothing drawn in high contrast or print. With reduced motion it is drawn still, without
+ * tab, nothing drawn in print. With reduced motion it is drawn still, without
  * parallax, and redrawn only when the page changes size, theme or scroll position.
  *
  * On the front page the first molecule is the opening's paracetamol, in the same place as the
@@ -296,7 +296,6 @@ export function mountMoleculeBackground({ quiet = false } = {}) {
   function draw(now) {
     const t = (now / 1000) * speed;
     ctx.clearRect(0, 0, W, H);
-    if (root.dataset.contrast === 'high') return;
     const scroll = Math.max(0, scrollY);
     const look = themeAt(now);
     const visible = [];
@@ -386,7 +385,7 @@ export function mountMoleculeBackground({ quiet = false } = {}) {
     const target = readTheme(root);
     theme = { from: reduce ? target : themeAt(now), to: target, t0: now };
     redraw();
-  }).observe(root, { attributes: true, attributeFilter: ['data-opening', 'data-contrast'] });
+  }).observe(root, { attributes: true, attributeFilter: ['data-opening'] });
   reduceQuery.addEventListener?.('change', () => {
     reduce = reduceQuery.matches;
     run();

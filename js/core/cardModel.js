@@ -5,7 +5,7 @@
  */
 import { toPaise } from './savings.js';
 import { formatINR } from './sanitize.js';
-import { USER_ENTERED } from './comparison.js';
+import { USER_ENTERED, hasFetchedPrice } from './comparison.js';
 import { STATUS_LABELS, saltNames, strengthText, formLine, unitText, perUnitText, formatDate, sourceLabel, releaseName } from './labels.js';
 
 const CATEGORY = Object.freeze({
@@ -20,6 +20,8 @@ export const PRICE_TAGS = Object.freeze({
   none: Object.freeze({ text: 'No verified price', tone: 'none', icon: 'dash-circle' }),
 });
 const DEMO_TAG = Object.freeze({ text: 'Demo data', tone: 'demo', icon: 'exclamation-circle' });
+/** On a medicine whose price the server could not fetch (never shown as ₹0). */
+export const PRICE_UNAVAILABLE_TAG = Object.freeze({ text: 'Price Unavailable', tone: 'unavailable', icon: 'exclamation-octagon-fill' });
 
 /** "10 tablets", or the pack exactly as listed when it cannot be read. */
 export const packText = (price) => (price?.packCount ? unitText(price.packUnit, price.packCount) : price?.packLabel || null);
@@ -49,14 +51,14 @@ function priceSlot(p, entered) {
       note: `${unitText(entered.unit, entered.count)}${perUnitLine(entered.mrp, entered.count, entered.unit)}`,
     };
   }
-  if (!p.price) {
+  if (!hasFetchedPrice(p)) {
     return {
       available: false, tag: PRICE_TAGS.none, label: 'MRP', text: 'Price unavailable',
       note: p.isJanAushadhi ? 'Listed by PMBI as under process.' : p.sourceId === 'nppa_brand_mrp' ? 'The MRP NPPA lists is out of date.' : 'Not in the official price list.',
     };
   }
   return {
-    available: true, tag: PRICE_TAGS.verified, label: p.price.includesGst ? 'MRP, incl. taxes' : 'MRP', text: formatINR(toPaise(p.price.amount)),
+    available: true, tag: PRICE_TAGS.verified, label: p.price.includesGst ? 'MRP, incl. taxes' : 'MRP', text: p.price.amount === 0 ? 'Free' : formatINR(toPaise(p.price.amount)),
     note: `${packText(p.price) ?? 'Per pack'}${perUnitLine(p.price.amount, p.price.packCount, p.price.packUnit)}`,
   };
 }
@@ -88,7 +90,7 @@ function brandSlots(p, view) {
       if (entered?.release) return blocked(`Your strip says ${releaseName(entered.release)}. No generic of that type is listed.`, note('No generic to compare with.', links), 'No matching generic to compare');
       return blocked('Release type not recorded. Check your strip for SR, ER, XR, MR or CR.', { ...prompt(reference ? 'Check your strip to see savings' : 'Enter the MRP on your pack') }, 'Needs a verified match');
     case 'no_reference':
-      return blocked(`${view.verified} matching ${view.verified === 1 ? 'generic' : 'generics'} below.`, prompt('Enter the MRP on your pack'), 'Add your price first');
+      return blocked(`${view.verified} matching ${view.verified === 1 ? 'generic' : 'generics'} beside it.`, prompt('Enter the MRP on your pack'), 'Add your price first');
     case 'units_differ':
       return blocked('Your pack and the generic are counted in different units.', note(`Savings unavailable: your pack is counted in ${entered?.unit ?? 'another unit'}.`, links), 'Packs cannot be compared');
     default:
@@ -98,7 +100,7 @@ function brandSlots(p, view) {
 
 function genericSlots(p, view) {
   const { match, brand, reference, saving, ownPrice } = view;
-  const out = { reference: null, match: '', saving: null, action: { kind: 'add', label: 'Add to Comparison Basket', disabled: !p.price, hint: p.price ? '' : 'No listed price to compare' } };
+  const out = { reference: null, match: '', saving: null, action: { kind: 'add', label: 'Add to Comparison Basket', disabled: !hasFetchedPrice(p), hint: hasFetchedPrice(p) ? '' : 'No listed price to compare' } };
   if (match?.status === 'verified_match') out.match = `Same salt, strength, form, route and release type as ${brand?.name ?? 'the branded medicine'}${match.confirmedRelease ? ', as you read it on your strip' : ''}.`;
   else if (match) out.match = match.reasons[0]?.message ?? '';
   else out.match = 'No branded medicine of this formulation is shown.';
@@ -107,7 +109,7 @@ function genericSlots(p, view) {
     out.saving = { ...(saving.cheaper ? badge(saving) : note('No saving: the price you compare with is the same or lower.')), links: ownPrice ? 'own' : null };
     return out;
   }
-  if (!p.price) out.saving = note('Savings need a listed price.');
+  if (!hasFetchedPrice(p)) out.saving = note('Savings need a listed price.');
   else if (!p.formulationKey || saving.reason === 'pack_unknown') out.saving = note(CANNOT);
   else if (match && match.status !== 'verified_match') out.saving = note(match.status === 'not_equivalent' ? 'Not compared: a different release type.' : 'Savings are shown only for verified matches.');
   else out.saving = prompt('Add your price to see savings');
@@ -128,6 +130,7 @@ export function medicineCardModel(p, view = p.isJanAushadhi ? NO_GENERIC_VIEW : 
   const entered = !p.isJanAushadhi && view.reference?.source === USER_ENTERED ? view.reference : null;
   const slots = p.isJanAushadhi ? genericSlots(p, view) : brandSlots(p, view);
   const tags = [];
+  if (!hasFetchedPrice(p) && !entered) tags.push(PRICE_UNAVAILABLE_TAG);
   if (p.sourceId === 'legacy_json') tags.push(DEMO_TAG);
   if (p.isJanAushadhi && view.match) tags.push(STATUS_LABELS[view.match.status]);
   return {

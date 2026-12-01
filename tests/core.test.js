@@ -14,7 +14,8 @@ import * as basket from '../js/services/basketService.js';
 import { compareUnitPrices, validateMrp, validatePackCount, ceilingCheck, savingForUnits } from '../js/core/unitSavings.js';
 import { basketTotals, lineReference, isUserPrice } from '../js/core/basketMath.js';
 import { saltLabel, hasSameSalt, saltNames, strengthText, formulationLabel } from '../js/core/labels.js';
-import { packSaving, brandPackSaving, brandReference, matchWith, compareResults, comparisonLine, isInBasket, savingForLine } from '../js/core/comparison.js';
+import { packSaving, brandPackSaving, brandReference, matchWith, compareResults, comparisonLine, isInBasket, savingForLine, comparesWithBrandMrp, basketLineComparison, hasFetchedPrice, brandLine, isBrandLine, pairGenericView } from '../js/core/comparison.js';
+import { pairRows, sortGroupsByPrice, sortByPrice } from '../js/core/pairs.js';
 import { getReferences, saveReference, getEntered, saveEntered, clearReferences } from '../js/services/referenceService.js';
 import { medicineCardModel, PRICE_TAGS } from '../js/core/cardModel.js';
 import * as storage from '../js/services/storage.js';
@@ -444,7 +445,7 @@ export function registerTests({ test }, sampleData) {
     a.deepEqual(price(VERIFIED(), mine.brands.get('3')), ['Entered by you', '₹25.00', true], 'your own price wins, and says so');
     a.equal(medicineCardModel(VERIFIED(), mine.brands.get('3')).saving.links, 'own');
     a.equal(medicineCardModel(VERIFIED(), plain.brands.get('3')).saving.links, 'override');
-    a.deepEqual(medicineCardModel(BRAND()).tags.map((t) => t.text), ['Demo data']);
+    a.deepEqual(medicineCardModel(BRAND()).tags.map((t) => t.text), ['Price Unavailable', 'Demo data'], 'no fetched price: the red tag first');
     a.deepEqual(medicineCardModel(VERIFIED()).tags.map((t) => t.text), []);
     a.equal(medicineCardModel(BRAND(), mine.brands.get('2')).source, 'Price entered by you. Details: Demo data, not checked, updated 23 Nov 2026');
     a.equal(new Set(Object.values(PRICE_TAGS).map((t) => t.text)).size, 3);
@@ -511,6 +512,76 @@ export function registerTests({ test }, sampleData) {
     a.equal(sanitizeBasket([LINE(1)])[0].referenceSource, 'user_entered', 'lines saved before this were all typed by the user');
   });
 
+  test('compare prices: each basket line compared with its brand, from the current official records only', (a) => {
+    const line = sanitizeBasket([{ ...comparisonLine(GENERIC(), { product: VERIFIED(), reference: brandReference(VERIFIED()) }), packsPerMonth: 1 }])[0];
+    const products = new Map([['3', VERIFIED()], ['51', GENERIC()]]);
+    a.equal(comparesWithBrandMrp(line), true);
+    const c = basketLineComparison(line, products);
+    a.deepEqual([c.brand.id, c.view.generic.id, c.view.saving.saving, c.view.saving.percent], ['3', '51', 900, 45], 'the same saving as the search page: 20 tablets, ₹20.00 vs ₹11.00');
+    a.equal(basketLineComparison(line, new Map([['3', VERIFIED()]])), null, 'a generic no longer listed is not compared');
+    a.equal(basketLineComparison(line, new Map([['51', GENERIC()]])), null, 'a brand no longer listed is not compared');
+    const typed = { ...line, referenceSource: 'user_entered' };
+    a.deepEqual([comparesWithBrandMrp(typed), basketLineComparison(typed, products)], [false, null], 'a price you typed is compared on the basket page, not here');
+    const genericOnly = { ...line, productId: '', productName: '', enteredMrp: null, enteredCount: null, referenceSource: '' };
+    a.deepEqual([comparesWithBrandMrp(genericOnly), basketLineComparison(genericOnly, products)], [false, null]);
+    const dearer = new Map([['3', VERIFIED({ price: { ...VERIFIED().price, amount: 5 } })], ['51', GENERIC()]]);
+    a.equal(basketLineComparison(line, dearer), null, 'no card when the generic is not cheaper');
+  });
+
+  // ---------- results: prices first, each brand beside its generic, one choice per pair ----------
+  test('price status: only a price the server fetched counts, and a fetched ₹0 is free, not missing', (a) => {
+    a.deepEqual([hasFetchedPrice(VERIFIED()), hasFetchedPrice(GENERIC()), hasFetchedPrice(BRAND()), hasFetchedPrice(UNPRICED)], [true, true, false, false]);
+    a.equal(hasFetchedPrice(BRAND({ priceStatus: 'none', price: { amount: 12, packCount: 10, packUnit: 'tablet' } })), false, 'a price field without a fetched status does not count');
+    a.equal(hasFetchedPrice(GENERIC({ price: { ...GENERIC().price, amount: Number.NaN } })), false);
+    const free = GENERIC({ price: { ...GENERIC().price, amount: 0 } });
+    a.equal(hasFetchedPrice(free), true);
+    a.deepEqual([medicineCardModel(free).price.text, medicineCardModel(free).tags.some((t) => t.text === 'Price Unavailable')], ['Free', false]);
+    const missing = medicineCardModel(BRAND());
+    a.deepEqual(missing.tags.find((t) => t.text === 'Price Unavailable')?.tone, 'unavailable', 'a red Price Unavailable tag');
+    a.ok(!/₹0/.test(missing.price.text), 'never ₹0 for a missing price');
+    a.equal(medicineCardModel(VERIFIED()).tags.some((t) => t.text === 'Price Unavailable'), false);
+  });
+
+  test('pairs: each brand beside the generics matched with it; rows with every price first; groups too', (a) => {
+    const DIFFERS = { status: 'not_equivalent', reasons: [] };
+    const group = { key: 'g', brands: [BRAND(), VERIFIED()], generics: [entry(GENERIC(), { 2: ASK, 3: OK }), entry(GENERIC({ id: '60', name: 'Other generic' }), { 3: DIFFERS })] };
+    const rows = pairRows(group);
+    a.deepEqual(rows.map((r) => [r.brand?.id ?? null, r.generics.map((x) => x.product.id)]), [['3', ['51']], [null, ['60']], ['2', ['51']]],
+      'priced rows first; a generic that differs is never paired; a brand needing review keeps its generic');
+    a.deepEqual(new Set(rows.map((r) => r.key)).size, 3, 'every row has its own key');
+    const both = { key: 'b', brands: [VERIFIED({ id: '8', name: 'Calpol 500' }), VERIFIED()], generics: [entry(GENERIC(), { 8: ASK, 3: OK })] };
+    a.deepEqual(pairRows(both).map((r) => r.brand.id), ['3', '8'], 'with every price fetched, a verified pair comes before one needing review');
+    const lone = { key: 'h', brands: [BRAND({ id: '7' })], generics: [] };
+    a.deepEqual(pairRows(lone).map((r) => [r.brand.id, r.generics.length]), [['7', 0]], 'a brand with no generic still gets its row');
+    const full = { key: 'full', brands: [VERIFIED()], generics: [entry(GENERIC(), { 3: OK })] };
+    const partial = { key: 'partial', brands: [BRAND()], generics: [entry(GENERIC(), { 2: OK })] };
+    a.deepEqual(sortGroupsByPrice([partial, full]).map((g) => g.key), ['full', 'partial']);
+    a.deepEqual(sortByPrice([BRAND(), VERIFIED(), UNPRICED, GENERIC()]).map((p) => p.id), ['3', '51', '2', '52'], 'stable within each kind');
+  });
+
+  test('pairs: the generic beside each brand is compared with that brand', (a) => {
+    const other = VERIFIED({ id: '4', name: 'Calpol 500', price: { ...VERIFIED().price, amount: 30, packCount: 15 } });
+    const body = BODY([VERIFIED(), other], [entry(GENERIC(), { 3: OK, 4: OK })]);
+    const c = compareResults(body);
+    const item = body.groups[0].generics[0];
+    const besideCalpol = pairGenericView(item, other, c.generics.get('51'));
+    a.deepEqual([besideCalpol.brand.id, besideCalpol.saving.saving], ['4', 1450], '₹20.00 for 10 tablets of Calpol vs ₹5.50');
+    a.equal(pairGenericView(item, VERIFIED(), c.generics.get('51')).brand.id, '3');
+    a.equal(pairGenericView(item, null, c.generics.get('51')), c.generics.get('51'), 'a generic on its own keeps its usual comparison');
+  });
+
+  test('basket: the branded medicine itself can be chosen; it costs its MRP and saves nothing', (a) => {
+    const line = brandLine(VERIFIED());
+    a.deepEqual([line.productId, line.alternativeId, line.alternativeName, line.enteredMrp, line.enteredCount, line.referenceSource, line.alternativePrice.mrp],
+      ['3', '3', 'Crocin Advance 500 mg Tablet', 20, 20, 'nppa_brand_mrp', 20]);
+    const [kept] = sanitizeBasket([{ ...line, packsPerMonth: 2 }]);
+    a.deepEqual([isBrandLine(kept), comparesWithBrandMrp(kept)], [true, false]);
+    const t = basketTotals([kept]);
+    a.deepEqual([t.totalOriginal, t.totalAlternative, t.totalSaving, t.compared], [4000, 4000, 0, 1]);
+    a.equal(brandLine(BRAND()), null, 'a brand without a fetched price cannot be chosen');
+    a.equal(isBrandLine(comparisonLine(GENERIC(), { product: VERIFIED(), reference: brandReference(VERIFIED()) })), false);
+  });
+
   test('basket: a brand and its generic are one line, and both cards show it as added', (a) => {
     storage.initStorage();
     storage.clearAll();
@@ -572,6 +643,36 @@ export function registerTests({ test }, sampleData) {
     role = 'pharmacy';
     a.equal(basket.addToBasket(LINE(1), 1).error.code, ERR.FORBIDDEN);
     role = 'patient';
+    basket.clearBasket();
+  });
+
+  test('reset demo: an Undo offered before a reset never puts a medicine back', (a) => {
+    storage.initStorage();
+    storage.clearAll();
+    const role = 'patient';
+    basket.initBasket(() => role);
+    basket.addToBasket(LINE(1), 1);
+    basket.addToBasket(LINE(1, { alternativeId: '902' }), 2);
+    const removed = basket.removeFromBasket(basket.basketKey(basket.getBasket()[0])).data.removed;
+
+    // Reset demo on this page: storage cleared, the basket forgotten and read again.
+    storage.clearAll();
+    basket.resetBasketMemory();
+    a.equal(basket.initBasket(() => role).length, 0);
+    a.equal(basket.restoreItem(removed).data.length, 0, 'the Undo still on screen restored a line into the reset basket');
+    a.equal(storage.getJSON(STORAGE_KEYS.basket), null, 'the reset basket was written back to storage');
+
+    // Reset demo in another tab: this page only sees its saved basket disappear, and reads it again.
+    basket.addToBasket(LINE(1), 1);
+    const removedHere = basket.removeFromBasket(basket.basketKey(basket.getBasket()[0])).data.removed;
+    storage.clearAll();
+    a.equal(basket.initBasket().length, 0);
+    a.equal(basket.restoreItem(removedHere).data.length, 0, 'an Undo from before a reset in another tab restored a line');
+
+    // An Undo with no reset in between still works.
+    basket.addToBasket(LINE(1), 1);
+    const again = basket.removeFromBasket(basket.basketKey(basket.getBasket()[0])).data.removed;
+    a.equal(basket.restoreItem(again).data.length, 1, 'an ordinary Undo stopped working');
     basket.clearBasket();
   });
 

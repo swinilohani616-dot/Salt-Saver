@@ -1,0 +1,600 @@
+/*
+ * Search and basket pages (search.html, cart.html): the reference design's layout on top of
+ * css/styles.css, in SaltSaver's colours. Section intros with a small heading above, one search
+ * panel, each salt's results in one card with a header band, the basket as one card with a summary
+ * panel, 4px corners and hairline borders throughout.
+ *
+ * Only layout, spacing, type and corners change here: every colour comes from the existing tokens
+ * (--ss-*, so the dark and light themes keep working), and sizes are in rem, so the
+ * A− / A / A+ buttons still scale everything.
+ */
+:root {
+  --ss-radius: 4px;
+  --ss-band: #1b2129; /* the header band of a card, the reference's surface-container */
+}
+
+/* The same side edges as the top bar and the front page. */
+#app .container-xl {
+  max-width: calc(1296px + 2 * max(5vw, 16px));
+  padding-inline: max(5vw, 16px);
+}
+#app > main {
+  padding-top: 0.5rem;
+}
+
+/* ---------- section intros: small heading above, large heading, short paragraph ---------- */
+.ss-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--ss-teal-darker);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-opening='light'] .ss-kicker {
+  color: #5d6b78;
+}
+.search-hero h1,
+.page-header h1 {
+  font-size: clamp(2rem, 3.6vw, 2.6rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+.search-hero .lead,
+.page-header .lead {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* ---------- search.html: left-aligned intro and one search panel, as in the reference's hero ---------- */
+[data-page='search'] .search-hero {
+  max-width: 46rem;
+  margin: 0;
+  padding-block: 3.5rem 2.25rem;
+  text-align: left;
+}
+[data-page='search'] .search-hero .lead {
+  max-width: 40rem;
+  margin: 0 0 1.75rem;
+}
+.search-form {
+  padding: 0.6rem;
+  background: var(--ss-surface);
+  border: 1px solid var(--ss-line);
+  border-radius: 4px;
+  box-shadow: var(--ss-shadow-soft);
+}
+/* IDs here: the light-theme rules in css/styles.css group these with an ID inside :is(), which gives them ID weight. */
+html[data-opening] #search-form.search-form > .form-label {
+  display: block;
+  margin: 0.15rem 0.25rem 0.5rem;
+  color: var(--ss-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.search-form .input-group {
+  gap: 0.5rem;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.search-form .input-group:focus-within {
+  box-shadow: 0 0 0 3px rgba(255, 91, 74, 0.22);
+}
+.search-form .input-group > :first-child,
+.search-form .input-group > :last-child,
+.search-form .input-group > .form-control {
+  border-radius: 4px !important;
+}
+.search-form .input-group-text {
+  border-right: 0;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  background: var(--ss-band);
+}
+.search-form .form-control {
+  margin-left: -0.5rem !important; /* the field joins its icon; the gap is only before the button */
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  background: var(--ss-band);
+  font-size: 1rem;
+}
+.search-form .btn-primary {
+  border-radius: 4px !important;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* "Try" row inside the panel, as the reference's "Frequent" row. */
+[data-page='search'] #example-chips.search-frequent {
+  justify-content: flex-start;
+}
+.search-frequent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.25rem 0.1rem;
+}
+html[data-opening] #example-chips.search-frequent > .me-1 {
+  margin: 0 0.25rem 0 0 !important;
+  color: var(--ss-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.search-frequent .example-chip {
+  --bs-btn-bg: var(--ss-band);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: var(--ss-line);
+  padding: 0.1rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+[data-page='search'] #search-help {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  text-align: left;
+}
+
+/* Results: status line and safety note left-aligned, like the reference's comparison section. */
+[data-page='search'] .results-status {
+  margin-bottom: 1rem;
+  text-align: left;
+  font-weight: 600;
+}
+[data-page='search'] .safety-reminder,
+.safety-reminder {
+  display: flex;
+  gap: 0.6rem;
+  width: auto;
+  margin: 0 0 1.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 4px;
+  text-align: left;
+  font-size: 0.85rem;
+}
+.safety-reminder .bi {
+  margin: 0 !important;
+}
+
+/* ---------- each salt: one card, header band on top, brand and generic panels inside ---------- */
+.result-group {
+  background: var(--ss-surface);
+  border: 1px solid var(--ss-line);
+  border-radius: 4px;
+  box-shadow: var(--ss-shadow-soft);
+  overflow: hidden;
+}
+.result-group + .result-group,
+.result-more + .result-group {
+  margin-top: 2rem;
+}
+.result-group > .group-head {
+  margin: 0;
+  padding: 1rem 1.5rem;
+  background: var(--ss-band);
+  border-bottom: 1px solid var(--ss-line);
+}
+.result-group > :not(.group-head) {
+  margin-inline: 1.5rem;
+}
+.result-group > .group-label {
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+}
+.result-group > :last-child {
+  margin-bottom: 1.5rem;
+}
+.result-group .group-title {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* Light theme: the card stays dark (as the cards always have), so its text stays light too. */
+html[data-opening] #results .result-group .group-head .group-title,
+html[data-opening] #results .result-group .group-head .group-print {
+  color: var(--ss-ink);
+}
+html[data-opening] #results .result-group :is(.group-facts, .group-label, .not-shown-note, .group-empty, .ceiling-note) {
+  color: var(--ss-muted);
+}
+.result-group .group-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* Panels: the brand on the band colour, a verified generic on a mint tint with a mint edge. */
+.result-row {
+  min-height: 0;
+  border-width: 1px;
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: var(--ss-band);
+  box-shadow: none;
+}
+.result-row.status-verified {
+  background: rgba(127, 216, 181, 0.06);
+  border-color: rgba(127, 216, 181, 0.35);
+  border-left-color: var(--ss-verified);
+}
+/* A branded medicine: always the coral (orange) edge it used to show only on hover, as a generic always has its mint one. */
+.result-row[data-kind='brand'] {
+  border-color: rgba(255, 91, 74, 0.45);
+  border-left-color: var(--ss-teal);
+}
+.result-row:hover,
+.result-row:focus-within {
+  box-shadow: var(--ss-shadow-soft);
+}
+.result-side {
+  background: transparent;
+}
+.result-name {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.result-more > summary {
+  border-radius: 4px;
+}
+.not-shown-note,
+.similar-note {
+  text-align: left;
+}
+
+/* ---------- each brand beside its generic, one Add to Basket per pair (js/ui/pairRow.js) ---------- */
+/* Only the arrangement is new: the cards keep their own look, borders and hover colours. */
+.result-group > .pair-head {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+}
+.pair-head > .group-label {
+  margin: 0;
+}
+.results-list.pair-list {
+  gap: 2rem;
+}
+.pair-row {
+  display: grid;
+  gap: 0.9rem;
+}
+.pair-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.pair-side {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.pair-card {
+  display: grid;
+  min-width: 0;
+}
+.pair-card.is-pickable {
+  cursor: pointer;
+}
+/* The picked medicine: outlined in its card's own colour, coral for the brand, mint for the generic. */
+.pair-card.is-selected.is-brand > .result-row {
+  box-shadow: 0 0 0 2px var(--ss-teal), var(--ss-shadow-soft);
+}
+.pair-card.is-selected.is-generic > .result-row {
+  box-shadow: 0 0 0 2px var(--ss-verified), var(--ss-shadow-soft);
+}
+/* Half a row is narrow: each card uses its own narrow layout (as on a phone), details above the price. */
+.pair-card .result-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pair-card .result-main,
+.pair-card .result-side {
+  padding: 1.15rem 1.2rem;
+}
+.pair-card .result-side {
+  border-left: 0;
+  border-top: 1px solid var(--ss-line);
+  text-align: left;
+}
+.pair-card .result-side .reference-toggle {
+  text-align: left;
+}
+.pair-card .price-amount {
+  justify-content: flex-start;
+}
+.pair-card .saving-slot {
+  align-items: flex-start;
+  min-height: 0;
+}
+.pair-card .price-tag-row {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+.pair-empty {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 1rem 1.2rem;
+  border: 1px dashed var(--ss-line);
+  border-radius: 4px;
+  color: var(--ss-muted);
+  font-size: 0.9rem;
+}
+/* The one choice and button under the pair. */
+.pair-action {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+}
+.pair-pick {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+.pair-pick > .pair-pick-label {
+  float: none;
+  width: auto;
+  margin: 0 auto 0.45rem;
+  padding: 0;
+  color: var(--ss-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pair-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.pair-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--ss-line);
+  border-radius: 4px;
+  background: var(--ss-band);
+  color: var(--ss-ink);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color var(--ss-base) ease, box-shadow var(--ss-base) ease;
+}
+.pair-option.is-brand:has(.pair-radio:checked) {
+  border-color: var(--ss-teal);
+  box-shadow: inset 0 0 0 1px var(--ss-teal);
+}
+.pair-option.is-generic:has(.pair-radio:checked) {
+  border-color: var(--ss-verified);
+  box-shadow: inset 0 0 0 1px var(--ss-verified);
+}
+.pair-option:has(.pair-radio:disabled:not(:checked)) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.pair-option:has(.pair-radio:focus-visible) {
+  outline: 2px solid var(--ss-teal);
+  outline-offset: 2px;
+}
+.pair-radio {
+  flex: none;
+  margin: 0;
+  accent-color: var(--ss-teal);
+}
+.pair-option.is-generic .pair-radio {
+  accent-color: var(--ss-verified);
+}
+.pair-option-kind {
+  color: var(--ss-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pair-option-name {
+  min-width: 0;
+  max-width: 20rem;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pair-option-price {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pair-option-price.is-missing {
+  color: var(--ss-red);
+  font-weight: 600;
+}
+.pair-button {
+  display: grid;
+  gap: 0.4rem;
+  width: min(100%, 22rem);
+}
+.pair-button .card-links {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.pair-in-basket {
+  color: var(--ss-muted);
+}
+/* The red tag on a medicine whose price could not be fetched. */
+.status-badge.price-unavailable {
+  background: rgba(255, 111, 97, 0.16);
+  color: var(--ss-red);
+  box-shadow: inset 0 0 0 1px rgba(255, 111, 97, 0.5);
+}
+@media (max-width: 767.98px) {
+  .result-group > .pair-head {
+    display: none;
+  }
+  .pair-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pair-option-name {
+    max-width: 12rem;
+  }
+}
+
+/* ---------- loading: placeholder cards in the shape of a result; earlier results dimmed ---------- */
+.result-skeleton {
+  display: grid;
+  gap: 2rem;
+}
+.skel-group {
+  border: 1px solid var(--ss-line);
+  border-radius: 4px;
+  background: var(--ss-surface);
+  overflow: hidden;
+}
+.skel-head {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.1rem 1.5rem;
+  background: var(--ss-band);
+  border-bottom: 1px solid var(--ss-line);
+}
+.skel-body {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+.skel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 25%);
+  gap: 1.5rem;
+  min-height: 9rem;
+  padding: 1.25rem;
+  border: 1px solid var(--ss-line);
+  border-radius: 4px;
+  background: var(--ss-band);
+}
+.skel-col {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+.skel-line {
+  display: block;
+  height: 0.8rem;
+  border-radius: 3px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.05) 30%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.05) 70%) 0 0 / 200% 100%;
+  animation: ss-skel 1.4s linear infinite;
+}
+@keyframes ss-skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+#results[aria-busy='true'] .result-groups {
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+
+/* ---------- empty and idle states, notices ---------- */
+.notice-card,
+.group-empty,
+.ceiling-note,
+.empty-state,
+.how-it-works .step {
+  border-radius: 4px;
+}
+
+/* ---------- cart.html: one card holding the list and the summary panel ---------- */
+.page-header {
+  padding-block: 3rem 2rem;
+}
+.page-header .lead {
+  max-width: 42rem;
+}
+#basket-page > .row {
+  --bs-gutter-x: 2.5rem;
+  margin: 0;
+  padding: 2.5rem 1.25rem;
+  background: var(--ss-surface);
+  border: 1px solid var(--ss-line);
+  border-radius: 4px;
+  box-shadow: var(--ss-shadow-soft);
+}
+/* Medicines as rows divided by hairlines, as in the reference's list, not separate cards. */
+.basket-list {
+  gap: 0;
+  border-top: 1px solid var(--ss-line);
+}
+.basket-item {
+  padding: 1.5rem 0.25rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ss-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.basket-item h3 {
+  font-weight: 600;
+}
+.basket-item .ask-for {
+  border-radius: 4px;
+}
+/* The summary sits in a band-coloured panel, like the reference's cost summary. */
+.summary-card {
+  background: var(--ss-band);
+  border-radius: 4px;
+  padding: 1.75rem;
+}
+.summary-card h2 {
+  font-weight: 600;
+}
+.basket-totals .total-saving {
+  border-radius: 4px;
+  background: var(--ss-surface);
+}
+.summary-card .btn {
+  border-radius: 4px;
+}
+#basket-page .notice-card,
+#basket-page .safety-reminder {
+  max-width: none;
+}
+@media (max-width: 991.98px) {
+  #basket-page > .row {
+    padding: 1.5rem 0.5rem;
+    --bs-gutter-x: 1rem;
+  }
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 575.98px) {
+  [data-page='search'] .search-hero {
+    padding-block: 2rem 1.5rem;
+  }
+  .result-group > .group-head {
+    padding: 0.9rem 1rem;
+  }
+  .result-group > :not(.group-head) {
+    margin-inline: 1rem;
+  }
+  .search-form .input-group {
+    flex-wrap: wrap;
+  }
+  .search-form .input-group > .btn-primary {
+    flex: 1 0 100%;
+    margin-left: 0 !important;
+  }
+}

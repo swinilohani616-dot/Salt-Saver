@@ -11,6 +11,7 @@
 import { toPaise } from './savings.js';
 import { compareUnitPrices } from './unitSavings.js';
 import { formulationLabel, strengthText, releaseName } from './labels.js';
+import { hasReference } from './validate.js';
 
 /**
  * @param {{mrp:number, count:number, unit:string}|null} reference the price you pay, for the same formulation
@@ -170,6 +171,84 @@ export function comparisonLine(alternative, { product = null, reference = null }
 
 /** Is this medicine already in the basket, as the generic of a line or as the brand it is compared with? */
 export const isInBasket = (items, productId) => items.some((i) => i.alternativeId === productId || i.productId === productId);
+
+/**
+ * Did the server fetch a price for this medicine? Its own price status says so, not merely a price
+ * field being there. A fetched price of ₹0 counts (the medicine is free); a missing one never does.
+ */
+export const hasFetchedPrice = (p) => p?.priceStatus === 'verified' && !!p.price && Number.isFinite(p.price.amount) && p.price.amount >= 0;
+
+/**
+ * A basket line for the branded medicine itself, when that is the one chosen: it is both the medicine
+ * and the price it is compared with, so it costs its MRP and saves nothing. Only a brand whose MRP and
+ * pack the server fetched can be chosen.
+ * @returns {object|null}
+ */
+export function brandLine(brand) {
+  const reference = hasFetchedPrice(brand) && brand.price.amount > 0 ? brandReference(brand) : null;
+  if (!reference) return null;
+  return {
+    productId: brand.id,
+    productName: brand.name,
+    composition: brand.composition ?? '',
+    strength: strengthText(brand) ?? '',
+    formulation: formulationLabel(brand) ?? '',
+    formulationKey: brand.formulationKey ?? '',
+    alternativeId: brand.id,
+    alternativeName: brand.name,
+    jaDrugCode: '',
+    unit: reference.unit,
+    enteredMrp: reference.mrp,
+    enteredCount: reference.count,
+    referenceSource: reference.source,
+    referenceAsOf: reference.asOf ?? '',
+    alternativePrice: { mrp: reference.mrp, count: reference.count, unit: reference.unit, packLabel: brand.price.packLabel ?? '', asOf: brand.price.updatedAt ?? '' },
+  };
+}
+
+/** Is this basket line the branded medicine itself (see brandLine), rather than a Jan Aushadhi generic? */
+export const isBrandLine = (line) => !!line.productId && line.productId === line.alternativeId;
+
+/** Is this basket line a generic compared with a brand's official MRP (not a price you typed, not a generic on its own, not a brand kept)? */
+export const comparesWithBrandMrp = (line) => !isBrandLine(line) && !!line.productId && hasReference(line) && !!line.referenceSource && line.referenceSource !== USER_ENTERED;
+
+/**
+ * The comparison of a generic shown beside one branded medicine: the generic against that brand, so
+ * each pair tells its own story and never quotes another brand's price. The price you typed for the
+ * formulation still comes first, as everywhere else; without it or a saving against this brand, the
+ * card shows no saving.
+ * @param {{product:object, matches:object}} item the generic, as in a search group
+ * @param {object|null} brand the brand beside it, or null for a generic on its own
+ * @param {object} fallback the generic's view from compareResults()
+ * @param {Record<string, object>} [entered] what you typed from brands' packs, by brand id
+ */
+export function pairGenericView(item, brand, fallback, entered = {}) {
+  if (!brand) return fallback;
+  const match = matchWith(item, brand, entered[brand.id]) ?? fallback?.match ?? null;
+  const verified = match?.status === 'verified_match';
+  if (fallback?.ownPrice) return { ...fallback, match, brand: verified ? brand : null };
+  const reference = verified ? brandReference(brand, entered[brand.id]) : null;
+  const saving = verified ? packSaving(reference, item.product.price) : { ok: false, reason: 'not_verified' };
+  return { match, brand: verified ? brand : null, reference: saving.ok ? reference : null, saving, ownPrice: false };
+}
+
+/**
+ * Compare Prices on the front page: one basket line as a brand against its Jan Aushadhi generic, worked out
+ * from the current official records of both (GET /api/products), the same way as on the search page.
+ * @param {object} line basket line
+ * @param {Map<string, object>} products current records by id
+ * @returns {{brand:object, view:{generic:object, reference:object, saving:object}}|null} null when the line is
+ *          not compared with a brand MRP, either product is no longer listed, or the generic is not cheaper
+ */
+export function basketLineComparison(line, products) {
+  if (!comparesWithBrandMrp(line)) return null;
+  const brand = products.get(line.productId);
+  const generic = products.get(line.alternativeId);
+  const reference = brand ? brandReference(brand) : null;
+  if (!reference || !generic?.price) return null;
+  const saving = brandPackSaving(reference, generic.price);
+  return saving.ok && saving.cheaper ? { brand, view: { generic, reference, saving } } : null;
+}
 
 /**
  * A basket line's price, reference price and saving for one Jan Aushadhi pack.

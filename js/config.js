@@ -23,7 +23,7 @@ export const STORAGE_KEYS = Object.freeze({
 export const SEARCH = Object.freeze({ minChars: 2, debounceMs: 250, maxResults: 20 });
 export const QTY = Object.freeze({ min: 1, max: 999 });
 export const FONT_SCALES = Object.freeze([1, 1.25, 1.5]);
-export const DEFAULT_PREFS = Object.freeze({ fontScale: 1, highContrast: false });
+export const DEFAULT_PREFS = Object.freeze({ fontScale: 1 });
 export const EXAMPLE_QUERIES = Object.freeze(['Crocin', 'Paracetamol', 'Metformin', 'Amlodipine', 'Telma']);
 export const SUGGEST = Object.freeze({ debounceMs: 200 });
 

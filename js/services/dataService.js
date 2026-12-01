@@ -31,8 +31,11 @@ export const getDataStatus = () => status;
 /** One source's status by id ('pmbi_product_list', 'nppa_ceiling_prices', ...). */
 export const sourceInfo = (id) => status?.sources.find((s) => s.id === id) ?? null;
 
-/** Clears every SaltSaver key on this device and reloads the data status. */
-export async function resetApp(options) {
+/**
+ * Clears every SaltSaver key on this device at once, then reloads the data status.
+ * @returns {Promise} the reloaded status; the clearing does not wait for it
+ */
+export function resetApp(options) {
   storage.clearAll();
   return loadDataStatus(options);
 }

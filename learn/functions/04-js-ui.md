@@ -43,7 +43,8 @@
 |---|---|---|
 | `toast(message, options)` | A small message, with an optional button like Undo | Errors use `role="alert"` so screen readers say them at once |
 | `showStorageBanner()` | The yellow "storage is full" line | PRD section 12 |
-| `confirmDialog({ ... })` | Asks, and returns true or false | Inside it, `onOk` remembers that you confirmed |
+| `clearToasts()` | Closes every message at once | Reset demo: an Undo from before the reset must not stay on screen |
+| `confirmDialog({ ... })` | Asks, and returns true or false | Inside it, `onOk` remembers that you confirmed; a click while the dialog is still opening closes it once it has opened |
 
 ## stepper.js
 
@@ -62,7 +63,15 @@
 | `applyPrefs(prefs)` | Sets size and contrast on the page | |
 | `updatePrefs(patch)` | Saves and tells the state | |
 | `stepFont(direction)` | One size up or down | Stops at the ends |
-| `mountA11yControls()` | Connects the buttons | |
+| `mountA11yControls()` | Connects the buttons | The smaller and larger buttons show a magnifier with − and + (Bootstrap Icons `bi-zoom-out`, `bi-zoom-in`) |
+
+## sectionSpy.js
+
+[Source](../../js/ui/sectionSpy.js). Front page only.
+
+| Function | What | Why |
+|---|---|---|
+| `mountSectionSpy(nav)` | Underlines How It Works or Compare Prices while that section crosses a line a third of the way down the window, Home anywhere else; returns a function that stops it | An IntersectionObserver on a thin band picks up sections of any height, with no scroll handler; a click holds its link until the jump settles, so the underline never flickers |
 
 ## roleSelector.js
 
@@ -70,8 +79,9 @@
 
 | Function | What | Why |
 |---|---|---|
-| `mountRoleSelector()` | Connects the pop-up. Closed without choosing → Patient | A role is always set |
-| `openRoleSelector()` | Opens it | First visit, and after Reset |
+| `mountRoleSelector()` | Connects the pop-up. Closed without choosing → the saved role, or Patient | A role is always set |
+| `openRoleSelector()` | Opens it | At the start of each visit, and after Reset |
+| `needsRoleChoice()` | Has this visit chosen yet? (a sessionStorage mark) | The pop-up is the first thing on the main website each visit, on search, basket or home |
 | `renderOptions()` | Draws the three choices | |
 | `setRole(roleId, { silent })` | Saves the role | |
 | `renderRoleButton(roleId)` | The button in the top bar | |
@@ -106,6 +116,7 @@
 | `session.get`, `session.set` | Small safe sessionStorage | May be blocked |
 | `mountSearchView()` | Connects input, form, chips and state | A basket change redraws **only the buttons**, so a half-typed price is not lost |
 | `searchFor(text)` | Search from a chip | |
+| `resetSearch()` | Empties the search box, drops a search still waiting or on its way back | Reset demo |
 | `takeQueryFromUrl()` | Reads `?q=` and removes it | A reload then restores the latest search |
 | `restoreLastSearch()` | Runs the handed-over or the last search | "Continue searching" comes back to the same results |
 | `updateSuggestions(raw)` | Fills the suggestion list | Errors are ignored, it is optional |
@@ -125,12 +136,13 @@
 | Function | What | Why |
 |---|---|---|
 | `priceForm(p, view, ...)` | The right form for this card | Brand and generic ask different things |
-| `card(p, group, ctx)` | Model + template | |
+| `card(p, group, ctx, { action, view })` | Model + template | In a pair: no own button, and the generic compared with the brand beside it |
+| `pairCards(row, group, ctx)` | The brand and generic cards of one pair | |
 | `list(products, ...)` | A list of cards | |
 | `plural(n, one, many)` | "1 option", "2 options" | |
 | `groupFacts(g)` | "Single salt · tablet · by mouth" or "Combination of 3 salts · …" | A combination is never mistaken for the salt alone |
-| `resultGroup(group, ctx)` | Title, brands, then generics | No extra click, as you asked |
-| `resultGroups(body, ctx, query)` | All groups. Combinations are folded away | The server marks each group (`saltMatch`); `resultSections` in js/core/resultSections.js sorts them. A brand you searched by name always stays visible |
+| `resultGroup(group, ctx)` | Title, then each brand beside its generic (pairRow.js) | Easy to compare at a glance |
+| `resultGroups(body, ctx, query)` | All groups, those with prices first. Combinations are folded away | The server marks each group (`saltMatch`); `resultSections` in js/core/resultSections.js sorts them. A brand you searched by name always stays visible |
 | `otherResults(products, ctx, { id, title })` | Found but not comparable | Shown, with the reason; combinations among them are folded too |
 | `ceilings(group, ctx)` | Legal maximum, and a warning if your price is above | |
 | `safetyReminder(body)` | One reminder on top | Step 20: instead of on every card. No salt sentence for devices |
@@ -183,6 +195,14 @@
 | `referenceBlock(i, key, ...)` | Your or the verified price, or a form. Inside: `open`, `edit` | Says clearly who vouches |
 | `handleRemove(key, name, ask)` | Removes, with Undo | Asks when you press − at 1 |
 | `handleClear()` | Empties, after asking | |
+
+## pairRow.js
+
+[Source](../../js/ui/pairRow.js).
+
+| Function | What | Why |
+|---|---|---|
+| `pairRow(row, cards, ctx)` | Brand card left, generic card right, one choice and one Add to Basket under both. The picked card is outlined in its own colour; clicking a card picks it | One button per pair: only the medicine you pick goes in the basket, never twice. Its Added state is worked out from the basket each time it changes |
 
 ## printView.js
 

@@ -9,14 +9,14 @@ import { stepper } from './stepper.js';
 import { referenceForm } from './referenceForm.js';
 import { getState, setState, subscribe } from '../state/store.js';
 import { updateQuantity, setReference, removeFromBasket, restoreItem, clearBasket, calculateTotalSavings, basketKey } from '../services/basketService.js';
-import { getProducts } from '../services/catalogService.js';
+import { fetchLivePrices } from '../services/livePrices.js';
 import { saveReference, saveEntered, getEntered } from '../services/referenceService.js';
-import { validateQuantity, hasReference } from '../core/validate.js';
+import { validateQuantity } from '../core/validate.js';
 import { can } from '../core/roles.js';
 import { formatINR } from '../core/sanitize.js';
 import { toPaise } from '../core/savings.js';
-import { unitText, perUnitText, formatDate, sourceLabel, strengthText } from '../core/labels.js';
-import { savingForLine, brandReference } from '../core/comparison.js';
+import { unitText, perUnitText, formatDate, sourceLabel } from '../core/labels.js';
+import { savingForLine, isBrandLine } from '../core/comparison.js';
 import { isUserPrice } from '../core/basketMath.js';
 import { MESSAGES } from '../config.js';
 import { toast, confirmDialog } from './alerts.js';
@@ -50,23 +50,10 @@ export function mountBasketView() {
 /** Fetches the current MRPs of the generics in the basket, and of the brands whose verified price they are compared with. */
 async function refreshPrices() {
   const { basket } = getState();
-  const ids = [...new Set(basket.map((i) => i.alternativeId))];
-  const brandIds = [...new Set(basket.filter((i) => i.productId && hasReference(i) && !isUserPrice(i)).map((i) => i.productId))];
-  if (!ids.length) return;
+  if (!basket.length) return;
   refresh = { status: 'loading', at: null };
   try {
-    const products = await getProducts([...ids, ...brandIds]);
-    const next = new Map(ids.map((id) => [id, null]));
-    const references = new Map();
-    for (const p of products) {
-      if (brandIds.includes(p.id)) {
-        const reference = brandReference(p);
-        if (reference) references.set(p.id, reference);
-      }
-      if (ids.includes(p.id) && p.price?.amount > 0) next.set(p.id, { mrp: p.price.amount, count: p.price.packCount ?? null, unit: p.price.packUnit ?? null, updatedAt: p.price.updatedAt, strength: strengthText(p) ?? '' });
-    }
-    livePrices = next;
-    liveReferences = references;
+    ({ livePrices, liveReferences } = await fetchLivePrices(basket));
     refresh = { status: 'done', at: new Date().toISOString() };
   } catch {
     refresh = { status: 'failed', at: null };
@@ -164,6 +151,7 @@ function highlightChangedValues(container) {
 function resetRenderMemory() {
   renderedKeys = null;
   shownValues = new Map();
+  editingPrice = null;
 }
 
 function summaryCard(s, count) {
@@ -214,10 +202,11 @@ function lineItem(line, enterIndex = -1) {
     else showError(input, r.error.message);
   };
 
+  const brand = isBrandLine(i); // the branded medicine itself was chosen: it costs its MRP and saves nothing
   const status = line.noLongerListed
-    ? el('p', { class: 'alert alert-warning py-2 mb-2' }, icon('exclamation-triangle-fill', 'me-2'), 'This Jan Aushadhi medicine is not in the latest price list right now. The price you saved earlier is shown.')
+    ? el('p', { class: 'alert alert-warning py-2 mb-2' }, icon('exclamation-triangle-fill', 'me-2'), `This ${brand ? 'branded' : 'Jan Aushadhi'} medicine is not in the latest price list right now. The price you saved earlier is shown.`)
     : line.priceChanged
-      ? el('p', { class: 'small text-body-secondary mb-2' }, icon('arrow-repeat', 'me-1'), 'The Jan Aushadhi MRP has changed since you added it; the current MRP is used.')
+      ? el('p', { class: 'small text-body-secondary mb-2' }, icon('arrow-repeat', 'me-1'), `The ${brand ? 'brand' : 'Jan Aushadhi'} MRP has changed since you added it; the current MRP is used.`)
       : null;
 
   return el(
@@ -240,11 +229,12 @@ function lineItem(line, enterIndex = -1) {
         onClick: () => handleRemove(key, title),
       }, icon('trash3', 'me-1'), 'Remove')),
     el('p', { class: 'ask-for' }, icon('chat-left-text-fill', 'me-2'),
-      i.productName ? `Ask about: ${i.alternativeName}${i.jaDrugCode ? ` (drug code ${i.jaDrugCode})` : ''}` : `Jan Aushadhi generic${i.jaDrugCode ? `, drug code ${i.jaDrugCode}` : ''}`),
+      brand ? 'Branded medicine you chose: no saving'
+        : i.productName ? `Ask about: ${i.alternativeName}${i.jaDrugCode ? ` (drug code ${i.jaDrugCode})` : ''}` : `Jan Aushadhi generic${i.jaDrugCode ? `, drug code ${i.jaDrugCode}` : ''}`),
     status,
     referenceBlock(i, key, domKey, line.reference),
     lineFacts(i, alt, line.reference),
-    el('p', { class: 'unit-prices' }, sourceLabel('pmbi_product_list'),
+    el('p', { class: 'unit-prices' }, sourceLabel(brand ? i.referenceSource : 'pmbi_product_list'),
       alt.updatedAt || i.alternativePrice.asOf ? `, ${line.priceChanged || livePrices.has(i.alternativeId) ? 'updated' : 'saved'} ${formatDate(alt.updatedAt || i.alternativePrice.asOf)}` : ''),
     el('div', { class: 'd-flex flex-wrap align-items-end justify-content-between gap-3 mt-3' },
       el('div', {},
@@ -279,6 +269,13 @@ function lineFacts(i, alt, reference) {
   const fact = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, value));
   const pack = alt.count ? unitText(alt.unit, alt.count) : i.alternativePrice.packLabel;
   const s = savingForLine(i, alt, reference);
+  if (isBrandLine(i)) {
+    return el('dl', { class: 'result-facts basket-facts' },
+      fact('Strength', i.strength || missing('See the name above')),
+      fact('Pack size', pack || missing('Not listed')),
+      fact('Brand MRP', alt.count ? `${formatINR(toPaise(alt.mrp))} (${formatINR(Math.round(toPaise(alt.mrp) / alt.count))} ${perUnitText(alt.unit)})` : formatINR(toPaise(alt.mrp))),
+      fact('Potential savings', missing('None: the branded medicine was chosen')));
+  }
   return el(
     'dl',
     { class: 'result-facts basket-facts' },
@@ -294,7 +291,7 @@ function lineFacts(i, alt, reference) {
 
 /** The price compared with, and who vouches for it; otherwise a form to add yours when the two can be compared safely. */
 function referenceBlock(i, key, domKey, reference) {
-  const canCompare = !!i.formulationKey && !!i.alternativePrice.count;
+  const canCompare = !!i.formulationKey && !!i.alternativePrice.count && !isBrandLine(i); // a brand kept is priced by its own MRP
   const open = (on) => {
     editingPrice = on ? key : null;
     render(getState());

@@ -6,10 +6,10 @@
 import { el, icon, $, renderInto } from './dom.js';
 import { resultGroups, safetyReminder } from './resultGroup.js';
 import { getState, setState, subscribe } from '../state/store.js';
-import { searchCatalog, suggestNames, isAbort } from '../services/catalogService.js';
+import { searchCatalog, suggestNames, isAbort, isRemembered } from '../services/catalogService.js';
 import { addComparison, applyReference, applyBrandReference, removeFromBasket, restoreItem, basketKey } from '../services/basketService.js';
 import { getReferences, saveReference, getEntered, saveEntered } from '../services/referenceService.js';
-import { comparisonLine, compareResults, brandReference } from '../core/comparison.js';
+import { comparisonLine, compareResults, brandReference, brandLine, pairGenericView, matchWith } from '../core/comparison.js';
 import { normalizeText } from '../core/normalize.js';
 import { can } from '../core/roles.js';
 import { SEARCH, SUGGEST, MESSAGES, EXAMPLE_QUERIES, STORAGE_PREFIX } from '../config.js';
@@ -52,7 +52,9 @@ export function mountSearchView() {
   input.addEventListener('input', () => {
     clearTimeout(searchTimer);
     clearTimeout(suggestTimer);
-    searchTimer = setTimeout(() => runSearch(input.value), SEARCH.debounceMs);
+    // A query answered a moment ago (typing back, a correction) shows at once; anything new waits for a typing pause.
+    if (isRemembered(input.value)) runSearch(input.value);
+    else searchTimer = setTimeout(() => runSearch(input.value), SEARCH.debounceMs);
     suggestTimer = setTimeout(() => updateSuggestions(input.value), SUGGEST.debounceMs);
   });
   form.addEventListener('submit', (event) => {
@@ -69,6 +71,16 @@ export function mountSearchView() {
     if (state.status !== prev.status) input.disabled = state.status !== 'ready';
   });
   render(getState());
+}
+
+/** Reset demo: empties the search box and drops a search still waiting to run or on its way back. */
+export function resetSearch() {
+  clearTimeout(searchTimer);
+  clearTimeout(suggestTimer);
+  searchSeq += 1; // runSearch() ignores an answer from an older search
+  lastRenderKey = '';
+  input.value = '';
+  renderInto(datalist);
 }
 
 /** Runs a search for the given text and puts it in the input (used by chips). */
@@ -141,6 +153,16 @@ function chip(text) {
   return el('button', { type: 'button', class: 'btn btn-sm example-chip', onClick: () => searchFor(text) }, text);
 }
 
+/** Placeholder cards in the shape of a result (a salt, its brand and its generic) while the first answer loads. */
+function resultSkeleton() {
+  const line = (width) => el('span', { class: 'skel-line', style: `width:${width}%` });
+  const row = () => el('div', { class: 'skel-row' }, el('div', { class: 'skel-col' }, line(55), line(35), line(80)), el('div', { class: 'skel-col' }, line(60), line(85)));
+  const group = () => el('div', { class: 'skel-group' },
+    el('div', { class: 'skel-head' }, line(38), line(22)),
+    el('div', { class: 'skel-body' }, line(14), row(), line(18), row()));
+  return el('div', { class: 'result-skeleton', aria: { hidden: 'true' } }, group(), group());
+}
+
 function render(state) {
   const container = $('#results');
   const status = $('#results-status');
@@ -151,10 +173,12 @@ function render(state) {
     return;
   }
 
+  // While a search runs, earlier results stay visible but dimmed (css/pages.css), so the page never looks frozen.
+  container.setAttribute('aria-busy', String(search.status === 'loading'));
   switch (search.status) {
     case 'loading':
       status.textContent = 'Searching…';
-      if (!search.body) renderInto(container, el('div', { class: 'text-center py-5' }, el('div', { class: 'spinner-border text-primary', aria: { hidden: 'true' } })));
+      if (!search.body) renderInto(container, resultSkeleton());
       break;
     case 'results': {
       const { body } = search;
@@ -166,6 +190,7 @@ function render(state) {
       const context = {
         comparison: compareResults(body, { entered: getEntered(), references }),
         references,
+        entered: getEntered(),
         basket: state.basket,
         canAdd: can(state.role, 'addToBasket'),
         onAdd: handleAdd,
@@ -251,16 +276,26 @@ function step(iconName, title, text) {
 }
 
 /**
- * Adds a comparison to the basket. From a generic card: that generic, with the brand and price its
- * saving was worked out from. From a brand card: the brand with its best matching generic.
+ * Adds one medicine to the basket.
+ * Picked in a pair of cards (pair given): exactly that medicine. The generic, compared with the brand
+ * beside it (as its card shows); or the brand itself, at its MRP, saving nothing.
+ * From a single card: a generic with the brand and price its saving was worked out from; a brand with
+ * its best matching generic.
+ * @param {object} product
+ * @param {{brand:object|null}} [pair]
  */
-function handleAdd(product) {
+function handleAdd(product, pair = null) {
   const { body } = getState().search;
-  const comparison = compareResults(body, { entered: getEntered(), references: getReferences() });
-  const view = product.isJanAushadhi ? comparison.generics.get(product.id) : comparison.brands.get(product.id);
+  const entered = getEntered();
+  const comparison = compareResults(body, { entered, references: getReferences() });
+  let view = product.isJanAushadhi ? comparison.generics.get(product.id) : comparison.brands.get(product.id);
+  if (pair && product.isJanAushadhi) {
+    const item = body.groups.flatMap((g) => g.generics).find((x) => x.product.id === product.id && (!pair.brand || matchWith(x, pair.brand)));
+    if (item) view = pairGenericView(item, pair.brand, view, entered);
+  }
   const generic = product.isJanAushadhi ? product : view?.generic;
   const from = !view?.saving.ok ? {} : { product: product.isJanAushadhi ? (view.ownPrice ? null : view.brand) : product, reference: view.reference };
-  const line = generic ? comparisonLine(generic, from) : null;
+  const line = pair && !product.isJanAushadhi ? brandLine(product) : generic ? comparisonLine(generic, from) : null;
   const result = line ? addComparison(line) : { ok: false, error: { message: MESSAGES.UNKNOWN_MEDICINE } };
   if (!result.ok) {
     toast(result.error.message, { variant: 'danger' });
@@ -271,8 +306,9 @@ function handleAdd(product) {
   if (result.data.added) toast(MESSAGES.added(product.name), { group: 'basket-added' });
 }
 
-function handleRemove(product) {
-  const item = getState().basket.find((i) => (product.isJanAushadhi ? i.alternativeId : i.productId) === product.id);
+/** Removes a medicine; one picked in a pair is the line whose medicine it is (a generic, or a brand kept). */
+function handleRemove(product, pair = null) {
+  const item = getState().basket.find((i) => (pair || product.isJanAushadhi ? i.alternativeId : i.productId) === product.id);
   const result = item && removeFromBasket(basketKey(item));
   if (!result?.ok) return;
   setState({ basket: result.data.basket });

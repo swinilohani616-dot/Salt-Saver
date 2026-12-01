@@ -110,10 +110,10 @@ cart.html — Prescription Basket (full page, opened from the 🛒 icon)
 
 | # | User does | System does |
 |---|---|---|
-| 1 | Opens the site | Loads `sample-data.json` into localStorage and builds the salt index. Search is disabled while loading and a spinner reads "Loading medicines…". |
-| 2 | — | No `saltsaver:v1:role` is saved, so it opens a modal: **"Who is using SaltSaver today?"** with 3 large buttons, each with an icon and a one-line description. |
-| 3 | Taps **Patient / Senior** | Saves the role, closes the modal, moves focus to the search box. The navbar shows "Role: Patient". |
-| 4 | Comes back on another visit | The role is remembered and the modal is skipped. The basket and font size are also restored. |
+| 1 | Opens the site | The capsule intro plays (index.html). |
+| 2 | Searches from the intro, or opens the basket or home page | The first page of the main website opens the modal before anything else: **"Who is using SaltSaver today?"** with 3 large buttons, each with an icon and a one-line description. |
+| 3 | Taps **Patient / Senior** | Saves the role, closes the modal, moves focus to the search box. The navbar shows "Role: Patient". The modal is not shown again during this visit. |
+| 4 | Comes back on another visit (a new browser session) | The modal opens first again, with the last role pre-selected. The basket and font size are restored. |
 
 **Edge case:** if the user closes the modal without choosing, the role defaults to **Patient** (the most capable role, so nothing is hidden), and a small hint says "You can change role anytime from the top bar."
 
@@ -213,7 +213,7 @@ sequenceDiagram
 | # | User does | System does |
 |---|---|---|
 | 1 | Taps **A+** | The whole page scales from 100% → 125% → 150%. The layout reflows without horizontal scrolling. The choice is saved. |
-| 2 | Taps **◐ Contrast** | Switches to the high-contrast theme (black / white / yellow). The choice is saved. |
+| 2 | Taps **Light** or **Dark** | Switches between the light and dark themes. The choice is saved. |
 | 3 | Uses only the keyboard | Tab order: Skip link → Search → Results → Basket. Enter adds an item, Esc closes a modal, and the focus ring is always visible. |
 | 4 | Uses a screen reader | Hears the result count, toasts ("Crocin added. You now save ₹76 per month") and alerts. |
 

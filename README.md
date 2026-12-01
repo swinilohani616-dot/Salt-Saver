@@ -73,8 +73,8 @@ Every price shows its source and date. These labels tell you how far to trust it
 | Comparison basket | Printable list |
 |---|---|
 | ![The comparison basket with monthly savings](docs/screenshots/basket-savings.png) | ![The printable savings list](docs/screenshots/print-sheet.png) |
-| **High contrast and larger text** | **On a phone** |
-| ![High-contrast view with larger text](docs/screenshots/high-contrast.png) | <img src="docs/screenshots/phone.png" alt="SaltSaver on a phone" width="300"> |
+| **On a phone** | |
+| <img src="docs/screenshots/phone.png" alt="SaltSaver on a phone" width="300"> | |
 
 SaltSaver also has three text sizes, large buttons, and support for keyboards and screen readers.
 

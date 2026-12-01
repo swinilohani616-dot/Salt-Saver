@@ -1,12 +1,16 @@
 /**
- * Search results: one section per formulation, with the branded medicines first and the generics
- * they can be compared with under them. Every medicine is drawn by medicineCard.js.
+ * Search results: one section per formulation. In it, each branded medicine sits beside the Jan
+ * Aushadhi generic it was matched with, with one Add to Basket button per pair (ui/pairRow.js;
+ * core/pairs.js decides the pairs). Formulations, pairs and other medicines with fetched prices come
+ * first. Every medicine is drawn by medicineCard.js.
  */
 import { el, icon } from './dom.js';
 import { medicineCard } from './medicineCard.js';
 import { referenceForm } from './referenceForm.js';
 import { medicineCardModel } from '../core/cardModel.js';
-import { USER_ENTERED } from '../core/comparison.js';
+import { USER_ENTERED, pairGenericView } from '../core/comparison.js';
+import { pairRows, sortGroupsByPrice, sortByPrice } from '../core/pairs.js';
+import { pairRow } from './pairRow.js';
 import { formatINR } from '../core/sanitize.js';
 import { toPaise } from '../core/savings.js';
 import { ceilingCheck, GST_RATE_FOR_CEILING_CHECK } from '../core/unitSavings.js';
@@ -16,8 +20,10 @@ import { MESSAGES } from '../config.js';
 
 /**
  * @typedef {{comparison:{generics:Map<string, object>, brands:Map<string, object>}, basket:object[], canAdd:boolean,
- *   onAdd:(product:object) => void, onRemove:(product:object) => void, onPrint:(group:object|null) => void,
- *   onPrice:(product:object, value:object|null) => void, references:Record<string, object>}} Context
+ *   onAdd:(product:object, pair?:{brand:object|null}) => void, onRemove:(product:object, pair?:object) => void,
+ *   onPrint:(group:object|null) => void, onPrice:(product:object, value:object|null) => void,
+ *   references:Record<string, object>, entered:Record<string, object>}} Context
+ *   onAdd/onRemove with a pair: the medicine picked in a pair of cards (the brand beside it, or null)
  */
 
 /** The form for the price printed on your pack, for a branded or a generic result. */
@@ -42,9 +48,10 @@ function priceForm(p, view, { onPrice, references }, close) {
   });
 }
 
-function card(p, group, ctx) {
-  const view = p.isJanAushadhi ? ctx.comparison.generics.get(p.id) : ctx.comparison.brands.get(p.id);
+/** @param {{action?:boolean, view?:object}} [options] action: false for a card in a pair; view: its comparison there */
+function card(p, group, ctx, { action = true, view = p.isJanAushadhi ? ctx.comparison.generics.get(p.id) : ctx.comparison.brands.get(p.id) } = {}) {
   return medicineCard(medicineCardModel(p, view, { canAdd: ctx.canAdd }), {
+    action,
     basket: ctx.basket,
     onAdd: () => ctx.onAdd(p),
     onRemove: () => ctx.onRemove(p),
@@ -68,10 +75,21 @@ function groupFacts(g) {
   return [saltCount(g.salts.length), formName(g.dosageForm), release, ROUTES[g.route] ?? g.route].filter(Boolean).join(' · ');
 }
 
+/** A brand and its generic(s) as cards without their own buttons, the generic compared with that brand. */
+function pairCards(row, group, ctx) {
+  return {
+    brand: row.brand && { product: row.brand, node: card(row.brand, group, ctx, { action: false }) },
+    generics: row.generics.map((item) => ({
+      product: item.product,
+      node: card(item.product, group, ctx, { action: false, view: pairGenericView(item, row.brand, ctx.comparison.generics.get(item.product.id), ctx.entered) }),
+    })),
+  };
+}
+
 /** @param {object} group from the API @param {Context} ctx */
 function resultGroup(group, ctx) {
   const id = `group-${group.key.replace(/[^a-z0-9]+/gi, '-')}`;
-  const generics = group.generics.map((x) => x.product);
+  const rows = pairRows(group);
   return el(
     'section',
     { class: 'result-group', aria: { labelledby: id } },
@@ -80,10 +98,17 @@ function resultGroup(group, ctx) {
         el('h3', { id, class: 'group-title' }, group.composition),
         el('p', { class: 'group-facts mb-0' }, groupFacts(group))),
       el('button', { type: 'button', class: 'btn btn-link group-print', aria: { label: `Print the comparison for ${group.composition}` }, onClick: () => ctx.onPrint(group) }, icon('printer', 'me-2'), 'Print comparison')),
-    group.brands.length > 0 && el('p', { class: 'group-label' }, `Branded ${group.brands.length === 1 ? 'medicine' : 'medicines'}`),
-    group.brands.length > 0 && list(group.brands, group, ctx),
-    el('p', { class: 'group-label' }, generics.length ? `${plural(generics.length, 'generic option', 'generic options')} to compare` : 'Generic options to compare'),
-    generics.length ? list(generics, group, ctx, group.brands.length) : el('p', { class: 'group-empty' }, icon('info-circle', 'me-2'), 'No Jan Aushadhi generic with the same salt, strength, form and release type is listed.'),
+    el('div', { class: 'pair-head' },
+      el('p', { class: 'group-label' }, `Branded ${group.brands.length === 1 ? 'medicine' : 'medicines'}`),
+      el('p', { class: 'group-label' }, `Jan Aushadhi ${group.generics.length === 1 ? 'generic' : 'generics'}`)),
+    el('ul', { class: 'results-list list-unstyled pair-list' }, rows.map((row, i) => el('li', { style: `--i: ${Math.min(i, 8)}` },
+      pairRow(row, pairCards(row, group, ctx), {
+        basket: ctx.basket,
+        canAdd: ctx.canAdd,
+        onAdd: (p) => ctx.onAdd(p, { brand: row.brand }),
+        onRemove: (p) => ctx.onRemove(p, { brand: row.brand }),
+        onPrint: () => ctx.onPrint(group),
+      })))),
     ceilings(group, ctx),
   );
 }
@@ -94,7 +119,14 @@ function resultGroup(group, ctx) {
  * searched by name always stays in view. When only combinations contain the salt, they are shown open.
  */
 export function resultGroups(body, ctx, query) {
-  const s = resultSections(body);
+  const sections = resultSections(body);
+  const s = {
+    ...sections,
+    main: sortGroupsByPrice(sections.main),
+    combinations: sortGroupsByPrice(sections.combinations),
+    other: sortByPrice(sections.other),
+    otherCombinations: sortByPrice(sections.otherCombinations),
+  };
   const combinations = [
     s.combinations.map((g) => resultGroup(g, ctx)),
     otherResults(s.otherCombinations, ctx, { id: 'group-other-combinations', title: 'Other listed combination medicines' }),

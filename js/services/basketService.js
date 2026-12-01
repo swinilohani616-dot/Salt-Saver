@@ -18,6 +18,12 @@ import * as storage from './storage.js';
 /** @type {Array<object>} */
 let basket = [];
 let getRole = () => DEFAULT_ROLE;
+/**
+ * How many times the basket has been wiped by Reset demo, on this page or in another tab. An Undo
+ * carries the count it was offered under, so one left over from before a reset can never put a
+ * medicine back into the new, empty basket.
+ */
+let resets = 0;
 
 const snapshot = () => basket.map((item) => ({ ...item, alternativePrice: { ...item.alternativePrice } }));
 const persist = () => storage.setJSON(STORAGE_KEYS.basket, basket);
@@ -31,6 +37,8 @@ const checkRole = () => (can(getRole(), 'addToBasket') ? null : fail(ERR.FORBIDD
 export function initBasket(roleGetter) {
   if (roleGetter) getRole = roleGetter;
   const saved = [STORAGE_KEYS.basket, ...STORAGE_KEYS.previousBaskets].map((key) => storage.getJSON(key)).find((x) => x !== null);
+  // Every change saves the basket (an empty one as []), so no saved basket at all means a reset cleared it.
+  if (saved === undefined) resets += 1;
   basket = sanitizeBasket(saved ?? []);
   return snapshot();
 }
@@ -157,12 +165,12 @@ export function removeFromBasket(key) {
   if (index === -1) return fail(ERR.VALIDATION, MESSAGES.NOT_IN_BASKET);
   const [item] = basket.splice(index, 1);
   persist();
-  return ok({ basket: snapshot(), removed: { item, index } });
+  return ok({ basket: snapshot(), removed: { item, index, resets } });
 }
 
-/** Puts a removed line back where it was (Undo). */
-export function restoreItem({ item, index }) {
-  if (basket.some((i) => basketKey(i) === basketKey(item))) return ok(snapshot());
+/** Puts a removed line back where it was (Undo), unless the basket was reset since it was removed. */
+export function restoreItem({ item, index, resets: offeredUnder }) {
+  if (offeredUnder !== resets || basket.some((i) => basketKey(i) === basketKey(item))) return ok(snapshot());
   basket.splice(Math.min(index, basket.length), 0, { ...item });
   persist();
   return ok(snapshot());
@@ -174,9 +182,10 @@ export function clearBasket() {
   return ok(snapshot());
 }
 
-/** Forgets the in-memory basket without writing (used after Reset cleared storage). */
+/** Forgets the in-memory basket without writing (used after Reset cleared storage). Any Undo offered before stops working. */
 export function resetBasketMemory() {
   basket = [];
+  resets += 1;
 }
 
 /**

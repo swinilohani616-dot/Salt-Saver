@@ -116,6 +116,6 @@ One fixed layer behind all three pages: the teal gradient ([css/background.css](
 - **Search and basket pages** (`<html data-molecules="quiet">`): three smaller, dimmer, slower molecules, no morphing.
 - **Colours** come from CSS variables in [background.css](../../css/background.css): pale teal in the dark theme; muted teal, soft blue-green and subtle cyan (one per molecule, in turn) in the light theme. `readTheme()` reads them; when the theme changes, `blendTheme()` blends the drawing to the new colours over 0.6 s.
 - **Reduced motion:** drawn once, still, with no parallax; redrawn only on resize, theme or scroll.
-- **Cost:** about 30 frames a second, paused with the tab; nothing is drawn in high contrast or print.
+- **Cost:** about 30 frames a second, paused with the tab; nothing is drawn in print.
 
 **Found while building:** the search and basket pages painted their background on `<body>`, which covers any layer behind the page (the same reason the old glow never showed on the front page). The colour moved to `<html>`, and `body` is transparent.

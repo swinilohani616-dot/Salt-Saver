@@ -15,8 +15,10 @@ try {
 }
 
 const port = Number(process.env.PORT) || 3000;
-const server = createApp({ db, serveStatic: true }).listen(port, () => {
+const app = createApp({ db, serveStatic: true });
+const server = app.listen(port, () => {
   console.log(`SaltSaver running at http://localhost:${port}`);
+  app.locals.warmUp(); // the first visitor does not wait for the source status
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

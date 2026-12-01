@@ -63,16 +63,27 @@ saltsaver/
 │                              #   capsule (js/landing.js, js/landingPills.js, css/landing.css); light and
 │                              #   dark looks for the opening (js/openingBoot.js, css/molecule.svg); a search
 │                              #   box in the hero and one at the end, both with suggestions from
-│                              #   /api/suggest, then search.html?q=…
+│                              #   /api/suggest, then search.html?q=…. The page ends at the closing search
+├── home.html                # Home page (the Home link on every page): hero with search and a live comparison, how it
+│                              #   works, brand vs Jan Aushadhi cards (/api/search), savings and catalogue counts
+│                              #   (/api/status), the basket from this device, feature cards, call to action, disclaimer,
+│                              #   footer (js/home.js, css/home.css). No capsule: that is index.html
 ├── search.html                # Search page: navbar (with cart icon), search, results, print sheet
 ├── cart.html                  # Prescription Basket page (same navbar and store)
 │                              # All three pages share the light/dark theme and the animated molecule
 │                              #   background: js/openingBoot.js (theme before first paint), css/background.css,
 │                              #   js/background.js → js/ui/themeToggle.js + js/ui/moleculeBackground.js
 ├── css/
-│   ├── styles.css             # Theme tokens, large-type scale, high-contrast theme
+│   ├── styles.css             # Theme tokens, large-type scale
+│   ├── site.css               # Shared by search.html and cart.html: colour tokens, the top bar with the controls
+│   │                          #   strip (role, text size, theme, reset) and the footer, laid out like the reference design
+│   ├── pages.css              # search.html and cart.html: the reference layout (intros, search panel, one card per
+│   │                          #   salt, the basket as one card) on top of styles.css, colours from its tokens
+│   ├── home.css               # home.html: its sections and page base (the capsule page's base is landing.css)
+│   ├── roleModal.css          # home.html: the role pop-up only (home loads neither Bootstrap's CSS nor styles.css)
 │   └── print.css              # @media print: shows only the savings sheet
 ├── js/
+│   ├── home.js                # home.html: hero search, Compare Prices (the basket's medicines), savings, basket, feature previews
 │   ├── app.js                 # Bootstrap: load DB → init store → mount views
 │   ├── config.js              # Storage keys, schemaVersion, debounce ms, limits
 │   ├── core/                  # PURE logic (unit tested)
@@ -85,22 +96,26 @@ saltsaver/
 │   │   ├── roles.js           # ROLES, can(role, capability) — PRD §4 matrix
 │   │   ├── openingTheme.js    # pickOpeningTheme(), openingFade() — front page light/dark opening
 │   │   ├── molecules.js       # MOLECULES (skeletal formulas), morphSources(), wrapOffset() — background drawing
+│   │   ├── pairs.js           # pairRows(group): each brand beside its matched generic; prices fetched first
 │   │   └── sanitize.js        # escapeHTML() (for the rare template string), formatINR()
 │   ├── services/
 │   │   ├── storage.js         # safeGet/safeSet + memory fallback on QuotaExceeded
 │   │   ├── dataService.js     # loadDatabase(), resetDemo()
 │   │   ├── medicineService.js # searchMedicine(query)               (PRD §9)
-│   │   └── basketService.js   # addToBasket(), calculateTotalSavings() (PRD §9)
+│   │   ├── basketService.js   # addToBasket(), calculateTotalSavings() (PRD §9)
+│   │   └── livePrices.js      # fetchLivePrices(basket): current official prices, for the basket page
 │   ├── state/
 │   │   └── store.js           # getState(), setState(patch), subscribe(fn)
 │   └── ui/
 │       ├── dom.js             # el(tag, attrs, children) helper (textContent only)
 │       ├── searchView.js      # Input, debounce, aria-live result count, empty state
 │       ├── medicineCard.js    # Brand vs generic comparison card + disclaimer
+│       ├── pairRow.js         # A brand card beside its generic card, one choice and one Add to Basket per pair
 │       ├── basketView.js      # Basket page (cart.html): items, qty steppers, monthly totals
 │       ├── cartBadge.js       # Navbar cart icon + item-count badge
-│       ├── roleSelector.js    # Patient/Senior · Caregiver · Pharmacy Buyer
-│       ├── a11yControls.js    # Font size A-/A/A+, high-contrast toggle
+│       ├── roleSelector.js    # Patient/Senior · Caregiver · Pharmacy Buyer; asked first at the start of each visit
+│       ├── a11yControls.js    # Font size: magnifier −, A, magnifier +
+│       ├── sectionSpy.js      # home.html top bar: underlines the section being read (IntersectionObserver)
 │       ├── printView.js       # Builds printable sheet, calls window.print()
 │       └── alerts.js          # Bootstrap toast/alert wrapper (role="alert")
 ├── data/
@@ -142,7 +157,7 @@ All keys are namespaced and versioned, so a future schema change can't break old
 | `saltsaver:v1:db` | `{ schemaVersion, medicines[] }` | First load / reset |
 | `saltsaver:v1:basket` | `[{ medicineId, quantityPerMonth }]` | Every basket change |
 | `saltsaver:v1:role` | `"patient" \| "caregiver" \| "pharmacy"` | Role change |
-| `saltsaver:v1:prefs` | `{ fontScale: 1\|1.25\|1.5, highContrast: bool }` | A11y toggle |
+| `saltsaver:v1:prefs` | `{ fontScale: 1\|1.25\|1.5 }` | Text size buttons |
 
 The basket stores **only IDs and quantities**, never prices. Prices are always looked up from the DB at render time, so a price fix in the data flows through to every saved basket.
 
@@ -320,7 +335,7 @@ The "Print savings sheet" button calls `printView.build()`. This fills a hidden 
 | Concern | Decision |
 |---|---|
 | Small text for seniors | Base font **18px**. A-/A/A+ toggle sets `--font-scale` (1 / 1.25 / 1.5) on `<html>`. All sizes are in `rem`. Saved in prefs. |
-| Low vision | A high-contrast theme (`[data-theme="high-contrast"]`): pure black/white/yellow, all text ≥ 7:1. The default theme meets WCAG AA (≥ 4.5:1). |
+| Low vision | Larger text (A+, up to 150%) and a light theme. The default themes meet WCAG AA (≥ 4.5:1). The high-contrast theme was removed on 2026-12-01. |
 | Motor | Tap targets ≥ 44×44px. Quantity uses −/+ steppers as well as typing. |
 | Screen readers | Every input has a `<label>`. Results count is in `aria-live="polite"`. Errors use `role="alert"`. Cards are `<article>` with a heading. |
 | Keyboard | Logical tab order, visible `:focus-visible` ring (3px), Esc closes modals, and a "Skip to search" link. |

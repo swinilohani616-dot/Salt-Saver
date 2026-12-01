@@ -7,7 +7,6 @@
  * Type: IBM Plex Sans everywhere, like the landing page (real rupee sign; clearly different I / l / 1).
  * All text-bearing pairs meet WCAG AA (ink on ground 17:1, muted 8.6:1, #1A0A07 on coral 6.4:1).
  * - Base text is 18px and scales with --font-scale (A− / A / A+).
- * - [data-contrast="high"] switches to a black / white / yellow theme (≥ 7:1).
  */
 
 :root {
@@ -830,28 +829,28 @@ a {
 
 /* ---------- Light theme (the sun/moon button) ----------
  * js/openingBoot.js sets data-opening before the first paint; css/background.css switches the
- * background. Here, only text that sits straight on the page background turns dark: cards,
- * the navbar and high contrast keep their own colours, so the dark theme is unchanged. */
+ * background. Here, only text that sits straight on the page background turns dark: cards
+ * and the navbar keep their own colours, so the dark theme is unchanged. */
 :root {
   --ss-on-page: var(--ss-ink);
   --ss-on-page-muted: var(--ss-muted);
 }
-[data-opening='light']:not([data-contrast='high']) {
+[data-opening='light'] {
   --ss-on-page: #0f1c26;
   --ss-on-page-muted: #4a5865;
   --ss-on-page-accent: #c43a2a;
 }
-[data-opening='light']:not([data-contrast='high']) :is(.search-hero h1, .page-header h1, .search-form > .form-label, .results-status, .group-title, .group-print, #example-chips > .me-1) {
+[data-opening='light'] :is(.search-hero h1, .page-header h1, .search-form > .form-label, .results-status, .group-title, .group-print, #example-chips > .me-1) {
   color: var(--ss-on-page);
   text-shadow: none;
 }
-[data-opening='light']:not([data-contrast='high']) :is(.search-hero .lead, .page-header .lead, #search-help, [data-page='search'] .safety-reminder, .group-facts, .group-label, .not-shown-note, .app-footer) {
+[data-opening='light'] :is(.search-hero .lead, .page-header .lead, #search-help, [data-page='search'] .safety-reminder, .group-facts, .group-label, .not-shown-note, .app-footer) {
   color: var(--ss-on-page-muted);
 }
-[data-opening='light']:not([data-contrast='high']) :is(.back-link, .app-footer a) {
+[data-opening='light'] :is(.back-link, .app-footer a) {
   color: var(--ss-on-page-accent);
 }
-[data-opening='light']:not([data-contrast='high']) :is([data-page='search'] .safety-reminder, .app-footer) {
+[data-opening='light'] :is([data-page='search'] .safety-reminder, .app-footer) {
   border-color: #c9d3dc;
 }
 .search-hero h1, .page-header h1, .search-hero .lead, .page-header .lead, .results-status, .group-title, .group-facts, .group-label, .not-shown-note, .app-footer, .back-link {
@@ -870,112 +869,6 @@ a {
 }
 [data-opening='light'] .theme-toggle .theme-moon {
   display: inline;
-}
-
-/* ---------- High contrast theme ---------- */
-[data-contrast='high'] {
-  --ss-teal: #ffd60a;
-  --ss-teal-dark: #ffd60a;
-  --ss-teal-darker: #ffd60a;
-  --ss-teal-soft: #000;
-  --ss-cream: #ffd60a;
-  --ss-cream-soft: #000;
-  --ss-red: #ff8a80;
-  --ss-maroon: #000;
-  --ss-navy: #000;
-  --ss-navy-2: #000;
-  --ss-red-dark: #ff8a80;
-  --ss-ink: #fff;
-  --ss-muted: #fff;
-  --ss-bg: #000;
-  --ss-surface: #000;
-  --ss-line: #fff;
-  --ss-focus: #00e5ff;
-  --bs-body-color: #fff;
-  --bs-body-bg: #000;
-  --bs-secondary-color: #fff;
-  --bs-tertiary-color: #fff;
-  --bs-border-color: #fff;
-  --bs-link-color: #ffd60a;
-  --bs-link-color-rgb: 255, 214, 10;
-  --bs-link-hover-color: #fff;
-}
-[data-contrast='high'] .app-navbar {
-  border-bottom: 2px solid #fff;
-}
-[data-contrast='high'] .search-hero h1,
-[data-contrast='high'] .page-header h1,
-[data-contrast='high'] .summary-card h2 {
-  color: #fff;
-}
-[data-contrast='high'] .btn-primary,
-[data-contrast='high'] .basket-totals .total-saving {
-  --bs-btn-color: #000;
-  --bs-btn-hover-color: #000;
-  --bs-btn-active-color: #000;
-  --bs-btn-hover-bg: #fff;
-  --bs-btn-hover-border-color: #fff;
-  background: #ffd60a;
-  color: #000;
-}
-[data-contrast='high'] .btn-primary:hover {
-  background-color: #fff;
-}
-[data-contrast='high'] .cart-badge {
-  background: #ffd60a;
-  color: #000;
-  border-color: #000;
-}
-[data-contrast='high'] .cart-link[aria-current='page'],
-[data-contrast='high'] .btn-nav[aria-pressed='true'] {
-  color: #000;
-}
-[data-contrast='high'] .price-brand,
-[data-contrast='high'] .price-generic,
-[data-contrast='high'] .category-badge,
-[data-contrast='high'] .salt-chip,
-[data-contrast='high'] .input-group-text,
-[data-contrast='high'] .form-control,
-[data-contrast='high'] .modal-content,
-[data-contrast='high'] .toast,
-[data-contrast='high'] .example-chip,
-[data-contrast='high'] .basket-item .ask-for,
-[data-contrast='high'] .notice-card {
-  background: #000;
-  color: #fff;
-  border: 1px solid #fff;
-}
-[data-contrast='high'] .price-generic .price,
-[data-contrast='high'] .line-totals .line-saving dd,
-[data-contrast='high'] .in-basket,
-[data-contrast='high'] .role-icon,
-[data-contrast='high'] .empty-icon {
-  color: #ffd60a;
-}
-[data-contrast='high'] .btn-outline-secondary,
-[data-contrast='high'] .btn-outline-primary,
-[data-contrast='high'] .btn-outline-danger,
-[data-contrast='high'] .role-option {
-  --bs-btn-color: #fff;
-  --bs-btn-border-color: #fff;
-  --bs-btn-hover-bg: #ffd60a;
-  --bs-btn-hover-color: #000;
-  color: #fff;
-  border-color: #fff;
-}
-[data-contrast='high'] .role-option.active,
-[data-contrast='high'] .role-option:hover {
-  background: #222;
-  border-color: #ffd60a;
-}
-[data-contrast='high'] .btn-close {
-  filter: invert(1) grayscale(1) brightness(2);
-}
-[data-contrast='high'] .invalid-feedback {
-  color: #ff8a80 !important;
-}
-[data-contrast='high'] .form-control::placeholder {
-  color: #ccc;
 }
 
 /* Respect the OS "reduce motion" setting: no entrance, hover or update motion. */
@@ -1039,20 +932,6 @@ a {
 .notice-card {
   border-radius: var(--ss-radius);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-[data-contrast='high'] body {
-  background: #000;
-}
-[data-contrast='high'] .how-it-works,
-[data-contrast='high'] .step-icon {
-  background: #000;
-  border: 1px solid #fff;
-  color: #ffd60a;
-}
-[data-contrast='high'] .result-row:hover,
-[data-contrast='high'] .result-row:focus-within {
-  border-color: #ffd60a;
-  box-shadow: none;
 }
 .btn-nav {
   white-space: nowrap;
@@ -1131,22 +1010,6 @@ a {
   border-color: transparent;
   background: var(--ss-verified-soft);
   color: var(--ss-teal-darker);
-}
-
-[data-contrast='high'] .type-badge,
-[data-contrast='high'] .price-tag,
-[data-contrast='high'] .status-badge,
-[data-contrast='high'] .entered-tag {
-  background: #000;
-  color: #fff;
-  border: 1px solid #fff;
-}
-[data-contrast='high'] .status-badge.status-verified {
-  background: #ffd60a;
-  color: #000;
-}
-[data-contrast='high'] .result-row.has-status {
-  border-color: #fff;
 }
 
 /* ---------- Search results: one section per formulation ---------- */
@@ -1641,33 +1504,6 @@ a {
   .reference-fields {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-[data-contrast='high'] .result-row,
-[data-contrast='high'] .result-side,
-[data-contrast='high'] .result-form,
-[data-contrast='high'] .safety-reminder,
-[data-contrast='high'] .basket-item .reference-form {
-  background: #000;
-  border-color: #fff;
-}
-[data-contrast='high'] .saving-badge {
-  background: #ffd60a;
-  color: #000;
-}
-[data-contrast='high'] .btn-compare {
-  --bs-btn-color: #ffd60a;
-  --bs-btn-border-color: #ffd60a;
-  --bs-btn-hover-bg: #ffd60a;
-  --bs-btn-hover-border-color: #ffd60a;
-  --bs-btn-hover-color: #000;
-  --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-border-color: #fff;
-}
-[data-contrast='high'] .btn-compare.is-added {
-  background: #000;
-  color: #ffd60a;
-  border-color: #ffd60a;
 }
 
 /* ---------- search.html only: one centred column above the results ---------- */

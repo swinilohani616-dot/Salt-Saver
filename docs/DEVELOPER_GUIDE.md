@@ -55,7 +55,7 @@ Until you import the official lists, the app shows no alternatives or savings, a
 | NPPA ceiling | Shown when the formulation is scheduled, with a warning when your MRP is above it (allowing for GST). |
 | Honest data | Each price shows its source and import date. A banner warns when official data is missing or stale. Missing values are shown as missing. A reminder to consult a doctor or pharmacist is shown above the results, in the basket and on every printed sheet. Where the salt is the same it also carries the PRD disclaimer (BR-02): "Generics contain identical WHO-approved active chemical salts." |
 | Comparison basket | Add a medicine once from any result; kept after a refresh, on your device only. Shows the total reference price, total alternative price and total potential savings; medicines without a reference price are listed but left out of the totals. It does not order or switch medicines. Print or save as PDF. |
-| Accessibility | 18px base text, A− / A / A+ sizing, high-contrast theme, 44px tap targets, screen-reader announcements, mobile-first layout. |
+| Accessibility | 18px base text, A− / A / A+ sizing, light and dark themes, 44px tap targets, screen-reader announcements, mobile-first layout. |
 | Roles | Patient / Senior, Caregiver, Pharmacy Buyer (compare only, no basket). |
 
 ## Tests
@@ -81,7 +81,7 @@ The front-end suite also runs in a browser at `http://localhost:3000/tests/`. CI
 ```
 index.html             front page: 3D capsule landing; its search hands off to search.html?q=…
 search.html, cart.html search and basket pages
-css/                   theme (incl. high contrast), print layout
+css/                   theme, print layout
 js/                    front end: app.js, config.js, core/ (pure logic), services/ (API, basket, storage), ui/ (views)
 lib/pharma/            normalisation, query reading, matching engine and result grouping (shared by server and browser)
 lib/import/            CSV, PDF table, column mapping and download helpers

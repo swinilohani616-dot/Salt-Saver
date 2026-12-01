@@ -5,7 +5,7 @@
  * state = {
  *   status: 'loading' | 'ready' | 'error',
  *   role: 'patient' | 'caregiver' | 'pharmacy' | null,
- *   prefs: { fontScale, highContrast },
+ *   prefs: { fontScale },
  *   search: { query, status: 'idle'|'short'|'loading'|'results'|'notfound'|'error', body, message },  // body: the API's answer
  *   entered, references: prices typed from the user's own packs (services/referenceService.js),
  *   basket: [lines, see core/validate.js],

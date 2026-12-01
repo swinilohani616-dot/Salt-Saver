@@ -9,4 +9,6 @@ import { createDbFromEnv } from '../server/db.js';
 const db = createDbFromEnv(process.env, { max: 1 });
 
 // Vercel sits in front of the function, so the client IP comes from X-Forwarded-For.
-export default createApp({ db, trustProxy: 1 });
+const app = createApp({ db, trustProxy: 1 });
+app.locals.warmUp(); // load the source status as the instance starts, ahead of its first request
+export default app;

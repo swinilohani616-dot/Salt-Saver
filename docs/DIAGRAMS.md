@@ -258,6 +258,5 @@ erDiagram
   APP_STATE {
     string role "patient, caregiver, pharmacy"
     float fontScale "1, 1.25, 1.5"
-    bool highContrast
   }
 ```

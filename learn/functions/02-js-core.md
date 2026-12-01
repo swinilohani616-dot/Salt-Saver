@@ -191,11 +191,41 @@ Small helper: `fail(message)` makes `{ ok: false, message }`.
 - **What:** is this medicine in the basket, as generic or as brand?
 - **Why:** decides "Added ✓" on both cards.
 
+### `hasFetchedPrice(p)`
+- **What:** did the server fetch this medicine's price? Its `priceStatus` says so, not merely a price field. A fetched ₹0 counts (free).
+- **Why:** results with prices come first, and a medicine without one gets the red "Price Unavailable" tag, never ₹0.
+
+### `brandLine(brand)` and `isBrandLine(line)`
+- **What:** a basket line for the branded medicine itself (it is both the medicine and its reference), and how to recognise one.
+- **Why:** in a pair you can choose the brand; it then costs its MRP and saves nothing. Only a brand with a fetched MRP can be chosen.
+
+### `pairGenericView(item, brand, fallback, entered)`
+- **What:** the generic's comparison against the brand beside it in a pair.
+- **Why:** each pair tells its own story and never quotes another brand's price.
+
+### `comparesWithBrandMrp(line)`
+- **What:** is this basket line a generic compared with a brand's official MRP (not a typed price, not a generic alone, not a brand kept)?
+- **Why:** only those lines get a card under Compare Prices on the front page.
+
+### `basketLineComparison(line, products)`
+- **What:** one basket line as a brand against its generic, from the current official records of both. Null when either is no longer listed or the generic is not cheaper.
+- **Why:** Compare Prices is worked out from the basket each time, with the same saving as the search page, so nothing from an earlier basket can be shown.
+
 ### `savingForLine(line, livePrice, reference)`
 - **What:** the saving of one basket line.
 - **Why:** the basket shows price, reference and saving (Step 15).
 
 `USER_ENTERED` is the text `'user_entered'`, in one place.
+
+## pairs.js
+
+[Source](../../js/core/pairs.js).
+
+| Function | What | Why |
+|---|---|---|
+| `pairRows(group)` | Each brand with the generics matched with it (verified or needing a check, never "different"); a generic or brand with no partner gets its own row. Rows with every price fetched first, then verified before needs-review | The search page shows each brand beside its generic, reliable results first |
+| `sortGroupsByPrice(groups)` | Formulations whose best row has every price first | Prices first across the whole search |
+| `sortByPrice(products)` | Medicines with a fetched price first | The "other" lists too |
 
 ## basketMath.js
 

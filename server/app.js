@@ -20,12 +20,19 @@ import { formatStrength } from '../lib/pharma/strength.js';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /** Only these parts of the repository are served as the website. */
-const PUBLIC_FILES = ['index.html', 'search.html', 'cart.html', 'favicon.svg'];
+const PUBLIC_FILES = ['index.html', 'home.html', 'search.html', 'cart.html', 'favicon.svg'];
 const PUBLIC_DIRS = ['css', 'js', 'lib', 'tests', 'data', 'docs/screenshots'];
 
 const QUERY_RE = /^[\p{L}\p{N}\s+\-.,/%()'&]+$/u;
 const ID_RE = /^\d{1,18}$/;
 const STATUS_TTL_MS = 60_000;
+// Answers to /search and /suggest are kept for a minute (up to 500 of them), like the status: no answer is
+// ever more than a minute old, whatever changed the data. Their key also includes when each source was
+// last imported, so an approved import is seen as soon as the status has refreshed.
+const ANSWER_TTL_MS = 60_000;
+const ANSWER_CACHE_SIZE = 500;
+// Browsers may reuse a search or suggestion answer for a minute (Back, a repeated query).
+const BROWSER_ANSWER_CACHE = 'private, max-age=60';
 
 class HttpError extends Error {
   constructor(status, code, message) {
@@ -106,9 +113,9 @@ export function productSummary(p) {
 
 /**
  * @param {{db:{query:Function}, serveStatic?:boolean, logger?:Pick<Console,'error'>, trustProxy?:boolean|number|string,
- *          rateLimitMax?:number}} options
+ *          rateLimitMax?:number, answerTtlMs?:number}} options  answerTtlMs: 0 turns the answer cache off
  */
-export function createApp({ db, serveStatic = false, logger = console, trustProxy = false, rateLimitMax = 60 }) {
+export function createApp({ db, serveStatic = false, logger = console, trustProxy = false, rateLimitMax = 60, answerTtlMs = ANSWER_TTL_MS }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false); // ETags are set explicitly where they are useful
@@ -120,12 +127,43 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
     next();
   });
 
+  // The source status, cached. Once it is older than a minute the last value is still answered at once
+  // while a fresh one loads in the background, so no visitor waits for the refresh.
   let statusCache = null;
+  let statusLoading = null;
+  const loadStatus = () => {
+    statusLoading ??= Promise.all([sourceStatus(db), dataCounts(db)])
+      .then(([sources, counts]) => {
+        statusCache = { value: { sources, counts }, expires: Date.now() + STATUS_TTL_MS };
+        return statusCache.value;
+      })
+      .finally(() => {
+        statusLoading = null;
+      });
+    return statusLoading;
+  };
   const cachedStatus = async () => {
-    if (statusCache && statusCache.expires > Date.now()) return statusCache.value;
-    const [sources, counts] = await Promise.all([sourceStatus(db), dataCounts(db)]);
-    const value = { sources, counts };
-    statusCache = { value, expires: Date.now() + STATUS_TTL_MS };
+    if (!statusCache) return loadStatus();
+    if (statusCache.expires <= Date.now()) {
+      loadStatus().catch((error) => logger.error('[api] status refresh failed:', error.message));
+    }
+    return statusCache.value;
+  };
+  // Loads the status ahead of the first visitor (server/start.js, api/index.js).
+  app.locals.warmUp = () => cachedStatus().catch((error) => logger.error('[api] status warm-up failed:', error.message));
+
+  // Answers to /search and /suggest, so a repeated query needs no database trip (see ANSWER_TTL_MS).
+  const answers = new Map();
+  const remembered = async (kind, q, compute) => {
+    if (!(answerTtlMs > 0)) return compute();
+    const { sources } = await cachedStatus();
+    const key = [kind, q, ...sources.map((x) => `${x.id}@${x.lastSuccessAt}`)].join('\u0000');
+    const hit = answers.get(key);
+    if (hit && hit.expires > Date.now()) return hit.value;
+    const value = await compute();
+    answers.delete(key);
+    answers.set(key, { value, expires: Date.now() + answerTtlMs });
+    if (answers.size > ANSWER_CACHE_SIZE) answers.delete(answers.keys().next().value);
     return value;
   };
   const sourceBrief = (sources, id) => {
@@ -177,10 +215,16 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
   // One answer for a brand name or a salt name: comparison groups, each with its brands and matching generics.
   api.get('/search', limited, handle(async (req, res) => {
     const q = readQuery(req);
+    const body = await remembered('search', q, () => searchAnswer(q));
+    res.set('Cache-Control', BROWSER_ANSWER_CACHE);
+    res.json(body);
+  }));
+
+  async function searchAnswer(q) {
     const [found, { sources, counts }] = await Promise.all([searchProducts(db, q), cachedStatus()]);
     const { groups, other, notEquivalent } = groupProducts(found.products, { searchedKeys: found.matchedKeys });
     const ceilings = counts.ceilingPrices > 0 ? await ceilingsForGroups(db, groups) : new Map();
-    res.json({
+    return {
       query: q,
       matchedBy: found.matchedBy,
       correctedTo: found.correctedTo,
@@ -198,11 +242,14 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
       truncated: found.truncated,
       disclaimer: DISCLAIMER,
       sources: { janAushadhi: sourceBrief(sources, CANDIDATE_SOURCE), brandPrices: sourceBrief(sources, BRAND_PRICE_SOURCE), nppa: sourceBrief(sources, 'nppa_ceiling_prices') },
-    });
-  }));
+    };
+  }
 
   api.get('/suggest', limited, handle(async (req, res) => {
-    res.json({ suggestions: await suggest(db, readQuery(req)) });
+    const q = readQuery(req);
+    const suggestions = await remembered('suggest', q, () => suggest(db, q));
+    res.set('Cache-Control', BROWSER_ANSWER_CACHE);
+    res.json({ suggestions });
   }));
 
   api.get('/products', limited, handle(async (req, res) => {

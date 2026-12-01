@@ -30,7 +30,7 @@ JavaScript finds places on the page by their id.
 | `basket-page` | cart | `basketView.js` |
 | `cart-link`, `cart-count` | both | `cartBadge.js` |
 | `role-button`, `role-modal`, `role-options` | both | `roleSelector.js` |
-| `font-smaller`, `font-reset`, `font-larger`, `contrast-toggle` | both | `a11yControls.js` |
+| `font-smaller`, `font-reset`, `font-larger` | both | `a11yControls.js` |
 | `reset-button`, `banner-print` | both | `app.js` |
 | `data-banner`, `data-sources` | both | `dataBanner.js` |
 | `storage-banner`, `toast-stack`, `confirm-modal` | both | `alerts.js` |
@@ -84,7 +84,6 @@ Focus and skip link, buttons, navbar, search, empty states, basket page, role po
 ### Text size and contrast
 
 - `html { font-size: calc(112.5% * var(--font-scale)) }` means 18 px, and **A+** changes `--font-scale`.
-- `[data-contrast="high"]` turns everything black, white and yellow.
 - `prefers-reduced-motion` switches off animation.
 
 ### How printing works

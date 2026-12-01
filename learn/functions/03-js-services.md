@@ -51,7 +51,7 @@ These files talk to the outside: the server and the browser's storage.
 | `loadDataStatus({ loadStatus })` | Asks `/api/status` | `loadStatus` can be replaced in tests |
 | `getDataStatus()` | The last status, or null | For the banner and the print sheet |
 | `sourceInfo(id)` | One source | Tests only now |
-| `resetApp(options)` | Clears this device and loads the status again | The Reset button |
+| `resetApp(options)` | Clears this device at once, then loads the status again | The Reset button; it does not wait for the status, so the page is cleared straight away |
 
 ## storage.js
 
@@ -119,10 +119,10 @@ These files talk to the outside: the server and the browser's storage.
 | Function | What | Why |
 |---|---|---|
 | `updateQuantity(key, qty)` | Packs per month | |
-| `removeFromBasket(key)` | Removes, and returns the line and its place | For Undo |
-| `restoreItem({ item, index })` | Puts it back in the same place | Undo |
+| `removeFromBasket(key)` | Removes, and returns the line, its place and the reset count | For Undo |
+| `restoreItem({ item, index, resets })` | Puts it back in the same place, unless the basket was reset since | Undo; an Undo from before Reset demo never brings a medicine back |
 | `clearBasket()` | Empties it | |
-| `resetBasketMemory()` | Forgets without saving | Reset already cleared storage |
+| `resetBasketMemory()` | Forgets without saving, and stops any earlier Undo | Reset already cleared storage |
 | `calculateTotalSavings(live, liveRefs)` | Totals, or "empty" error | Calls `basketTotals` |
 
 `basketKey` is passed on from `validate.js`.

@@ -12,6 +12,7 @@ import { getState } from '../state/store.js';
 import { getDataStatus } from '../services/dataService.js';
 import { getLivePrices, getLiveReferences } from './basketView.js';
 import { MESSAGES } from '../config.js';
+import { isBrandLine } from '../core/comparison.js';
 import { toast } from './alerts.js';
 
 function header(title) {
@@ -53,7 +54,7 @@ export function printBasket() {
         l.reference
           ? el('td', {}, l.item.productName || l.item.formulation || 'Your medicine', el('br'), el('small', {}, priceText(l.reference)))
           : el('td', {}, 'Price not entered'),
-        el('td', {}, l.item.alternativeName, l.item.jaDrugCode ? el('small', {}, ` (code ${l.item.jaDrugCode})`) : null),
+        isBrandLine(l.item) ? el('td', {}, '— (branded medicine kept)') : el('td', {}, l.item.alternativeName, l.item.jaDrugCode ? el('small', {}, ` (code ${l.item.jaDrugCode})`) : null),
         el('td', { class: 'num' }, String(l.item.packsPerMonth)),
         el('td', { class: 'num' }, l.original === null ? '—' : formatINR(l.original)),
         el('td', { class: 'num' }, l.alternative === null ? '—' : formatINR(l.alternative)),

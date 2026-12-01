@@ -1,0 +1,188 @@
+/*
+ * The role pop-up (js/ui/roleSelector.js, the same markup as search.html) on home.html.
+ * The home page loads neither Bootstrap's CSS nor css/styles.css (they would restyle the whole page),
+ * so this file holds just what the pop-up needs, measured from it on the search page: Bootstrap's
+ * modal layout and the pop-up's own look. Every rule is limited to the pop-up and its backdrop, which
+ * exist nowhere else on the page, so nothing else on the home page changes.
+ */
+#role-modal {
+  --rm-surface: #151a21;
+  --rm-line: #2b323c;
+  --rm-ink: #eef0f2;
+  --rm-muted: #a6aeb8;
+  --rm-accent: #ff5b4a;
+  --rm-accent-soft: rgba(255, 91, 74, 0.12);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1055;
+  display: none;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: 0;
+  color: var(--rm-ink);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.65;
+}
+#role-modal .modal-dialog {
+  position: relative;
+  width: auto;
+  margin: 9px;
+  pointer-events: none;
+}
+#role-modal.fade .modal-dialog {
+  transform: translate(0, -50px);
+  transition: transform 0.3s ease-out;
+}
+#role-modal.show .modal-dialog {
+  transform: none;
+}
+#role-modal .modal-dialog-centered {
+  display: flex;
+  align-items: center;
+  min-height: calc(100% - 18px);
+}
+@media (min-width: 576px) {
+  #role-modal .modal-dialog {
+    max-width: 500px;
+    margin: 31.5px auto;
+  }
+  #role-modal .modal-dialog-centered {
+    min-height: calc(100% - 63px);
+  }
+}
+#role-modal .modal-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  pointer-events: auto;
+  background: var(--rm-surface);
+  background-clip: padding-box;
+  border: 1px solid var(--rm-line);
+  border-radius: 9px;
+  outline: 0;
+}
+#role-modal .modal-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 18px;
+  border-bottom: 1px solid var(--rm-line);
+}
+#role-modal .modal-title {
+  margin: 0;
+  color: var(--rm-ink);
+  font-size: 27px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+#role-modal .btn-close {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  margin: -9px -9px -9px auto;
+  padding: 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23000'%3e%3cpath d='M.293.293a1 1 0 0 1 1.414 0L8 6.586 14.293.293a1 1 0 1 1 1.414 1.414L9.414 8l6.293 6.293a1 1 0 0 1-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 0 1-1.414-1.414L6.586 8 .293 1.707a1 1 0 0 1 0-1.414z'/%3e%3c/svg%3e") center / 18px auto no-repeat;
+  filter: invert(1) grayscale(1) brightness(2);
+  opacity: 0.5;
+  cursor: pointer;
+}
+#role-modal .btn-close:hover,
+#role-modal .btn-close:focus-visible {
+  opacity: 0.75;
+}
+#role-modal .modal-body {
+  position: relative;
+  flex: 1 1 auto;
+  padding: 18px;
+}
+#role-modal .mb-3 {
+  margin: 0 0 18px;
+}
+#role-modal .d-grid {
+  display: grid;
+}
+#role-modal .gap-2 {
+  gap: 9px;
+}
+#role-modal .d-block {
+  display: block;
+}
+#role-modal .role-option {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 44px;
+  padding: 18px;
+  border: 2px solid var(--rm-line);
+  border-radius: 15.3px;
+  background: var(--rm-surface);
+  color: var(--rm-ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+#role-modal .role-option:hover,
+#role-modal .role-option.active {
+  border-color: var(--rm-accent);
+  background: var(--rm-accent-soft);
+}
+#role-modal .role-option:active {
+  transform: scale(0.98);
+}
+#role-modal .role-option:focus-visible {
+  outline: 2px solid var(--rm-accent);
+  outline-offset: 3px;
+}
+#role-modal .role-icon {
+  font-size: 36px;
+  color: var(--rm-accent);
+}
+#role-modal .role-label {
+  font-size: 20.7px;
+}
+#role-modal .role-desc {
+  font-weight: 400;
+  color: var(--rm-muted);
+}
+/* Bootstrap adds the backdrop to <body>; nothing else on the home page uses this class. */
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1050;
+  width: 100vw;
+  height: 100vh;
+  background-color: #000;
+}
+.modal-backdrop.fade {
+  opacity: 0;
+  transition: opacity 0.15s linear;
+}
+.modal-backdrop.show {
+  opacity: 0.5;
+}
+#role-modal.fade {
+  transition: opacity 0.15s linear;
+}
+#role-modal.fade:not(.show) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #role-modal.fade,
+  #role-modal.fade .modal-dialog,
+  .modal-backdrop.fade {
+    transition: none;
+  }
+}

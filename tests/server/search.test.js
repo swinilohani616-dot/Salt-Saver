@@ -80,7 +80,8 @@ before(async () => {
     'ECOSPRIN 75 MG TABLET 14,ASPIRIN,CAPSULE; TABLET,Scheduled,0.36,5.00/14 TABLET',
     'GLYCOMET SR 500 MG TABLET SR 20,METFORMIN,TABLET; TABLET ER; TABLET SR,Scheduled,2.00,40.00/20 TABLET',
   ].join('\n'), 'brand-prices.csv');
-  server = createApp({ db, logger: { error: () => {} }, rateLimitMax: 1000 }).listen(0);
+  // The answer cache is off here: these tests import data part-way through and expect to see it at once.
+  server = createApp({ db, logger: { error: () => {} }, rateLimitMax: 1000, answerTtlMs: 0 }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -356,7 +357,7 @@ test('a close misspelling is answered, and marked as similar rather than exact',
 test('a search makes a single trip to the database', async () => {
   const sql = [];
   const counted = { ...db, query: (text, params) => { sql.push(text); return db.query(text, params); } };
-  const app = createApp({ db: counted, logger: { error: () => {} }, rateLimitMax: 1000 }).listen(0);
+  const app = createApp({ db: counted, logger: { error: () => {} }, rateLimitMax: 1000, answerTtlMs: 0 }).listen(0);
   await new Promise((r) => app.once('listening', r));
   const url = `http://127.0.0.1:${app.address().port}`;
   try {
@@ -370,6 +371,36 @@ test('a search makes a single trip to the database', async () => {
     sql.length = 0;
     await (await fetch(`${url}/api/search?q=paracetmol`)).json();
     assert.equal(sql.length, 2, 'a misspelling costs one more trip: the closest name is looked up, then searched');
+  } finally {
+    await new Promise((r) => app.close(r));
+  }
+});
+
+test('a repeated search or suggestion is answered from memory, the same as the first time', async () => {
+  const sql = [];
+  const counted = { ...db, query: (text, params) => { sql.push(text); return db.query(text, params); } };
+  const app = createApp({ db: counted, logger: { error: () => {} }, rateLimitMax: 1000 }).listen(0);
+  await new Promise((r) => app.once('listening', r));
+  const url = `http://127.0.0.1:${app.address().port}`;
+  const ask = async (path) => { const res = await fetch(`${url}${path}`); return { body: await res.json(), cache: res.headers.get('cache-control') }; };
+  try {
+    await ask('/api/status');
+    sql.length = 0;
+    const first = await ask('/api/search?q=telma');
+    assert.equal(sql.length, 1, 'the first search goes to the database');
+    const again = await ask('/api/search?q=telma');
+    assert.equal(sql.length, 1, 'the same search again does not');
+    assert.deepEqual(again.body, first.body);
+    assert.equal(first.cache, 'private, max-age=60', 'browsers may reuse it for a minute');
+    await ask('/api/search?q=Telma');
+    assert.equal(sql.length, 2, 'another spelling of the query is looked up on its own');
+    sql.length = 0;
+    await ask('/api/suggest?q=telm');
+    await ask('/api/suggest?q=telm');
+    assert.equal(sql.length, 1, 'suggestions are remembered too');
+    const bad = await fetch(`${url}/api/search?q=x`);
+    assert.equal(bad.status, 400);
+    assert.equal(bad.headers.get('cache-control'), 'no-store', 'errors are never cached');
   } finally {
     await new Promise((r) => app.close(r));
   }

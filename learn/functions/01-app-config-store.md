@@ -69,7 +69,7 @@ Files: [js/app.js](../../js/app.js) · [js/config.js](../../js/config.js) · [js
 | `SEARCH` | 2 letters minimum, 250 ms wait. `maxResults` is not used now | Fewer requests |
 | `QTY` | 1 to 999 | PRD limits |
 | `FONT_SCALES` | 1, 1.25, 1.5 | Text sizes for seniors |
-| `DEFAULT_PREFS` | Normal size, no high contrast | Starting point |
+| `DEFAULT_PREFS` | Normal text size | Starting point |
 | `EXAMPLE_QUERIES` | Crocin, Paracetamol, Metformin, Amlodipine, Telma | The chips under the search box. Also your test searches in Step 20 |
 | `SUGGEST` | 200 ms wait | For suggestions |
 | `MESSAGES` | Every sentence the user can see | One place to change or translate |

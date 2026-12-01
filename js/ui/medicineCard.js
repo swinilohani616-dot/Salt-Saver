@@ -80,16 +80,17 @@ function savingSlot(card, { onEditPrice }) {
   );
 }
 
-const tagClass = { verified: 'status-verified', review: 'status-review', missing: 'status-missing', mismatch: 'status-mismatch', demo: 'source-demo' };
+const tagClass = { verified: 'status-verified', review: 'status-review', missing: 'status-missing', mismatch: 'status-mismatch', demo: 'source-demo', unavailable: 'price-unavailable' };
 
 /**
  * @param {object} card from core/cardModel.js
  * @param {{heading?:'h3'|'h4', basket?:object[], onAdd?:() => void, onRemove?:() => void, onPrint?:() => void,
- *          onClearPrice?:() => void, priceForm?:(close:() => void) => HTMLElement}} [options]
- *        priceForm: builds the "price you pay" form
+ *          onClearPrice?:() => void, priceForm?:(close:() => void) => HTMLElement, action?:boolean}} [options]
+ *        priceForm: builds the "price you pay" form; action: false leaves the button out, when a pair of
+ *        cards shares one (ui/pairRow.js)
  */
 export function medicineCard(card, options = {}) {
-  const { heading = 'h4', priceForm, basket, onAdd, onRemove, onPrint, onClearPrice } = options;
+  const { heading = 'h4', priceForm, basket, onAdd, onRemove, onPrint, onClearPrice, action = true } = options;
   const headingId = `medicine-${card.id}-title`;
   const formSlot = el('div', { class: 'result-form', hidden: true });
   const closeForm = () => {
@@ -127,7 +128,7 @@ export function medicineCard(card, options = {}) {
       { class: 'result-side' },
       priceSlot(card, { onEditPrice, onClearPrice }),
       savingSlot(card, { onEditPrice }),
-      actionSlot(card, { basket, onAdd, onRemove, onPrint }),
+      action && actionSlot(card, { basket, onAdd, onRemove, onPrint }),
     ),
     formSlot,
   );

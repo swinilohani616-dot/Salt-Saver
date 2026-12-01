@@ -12,6 +12,7 @@ const { Toast, Modal } = window.bootstrap;
  *        group: a newer message replaces the one before it, instead of piling up over the page
  */
 export function toast(message, { variant = 'success', action, delay = 5000, group } = {}) {
+  if (!$('#toast-stack')) return; // a page without notifications (home.html)
   if (group) document.querySelectorAll(`#toast-stack [data-group="${group}"]`).forEach((old) => old.remove());
   const icons = { success: 'check-circle-fill', danger: 'exclamation-triangle-fill', info: 'info-circle-fill' };
   const body = el(
@@ -44,6 +45,14 @@ export function toast(message, { variant = 'success', action, delay = 5000, grou
   Toast.getOrCreateInstance(node, { delay: action ? Math.max(delay, 6000) : delay }).show();
 }
 
+/** Closes every notification at once (Reset demo: an "Undo" from before the reset must not stay on screen). */
+export function clearToasts() {
+  document.querySelectorAll('#toast-stack .toast').forEach((node) => {
+    Toast.getInstance(node)?.dispose();
+    node.remove();
+  });
+}
+
 export function showStorageBanner() {
   $('#storage-banner').hidden = false;
 }
@@ -63,15 +72,22 @@ export function confirmDialog({ title, body, confirmLabel = 'Confirm', danger = 
   const modal = Modal.getOrCreateInstance(modalEl);
   return new Promise((resolve) => {
     let confirmed = false;
+    let opened = false; // Bootstrap ignores hide() while the dialog is still opening
     const onOk = () => {
       confirmed = true;
-      modal.hide();
+      if (opened) modal.hide();
+    };
+    const onShown = () => {
+      opened = true;
+      if (confirmed) modal.hide(); // confirmed during the opening animation: close now that it can
     };
     okBtn.addEventListener('click', onOk, { once: true });
+    modalEl.addEventListener('shown.bs.modal', onShown, { once: true });
     modalEl.addEventListener(
       'hidden.bs.modal',
       () => {
         okBtn.removeEventListener('click', onOk);
+        modalEl.removeEventListener('shown.bs.modal', onShown);
         resolve(confirmed);
       },
       { once: true },

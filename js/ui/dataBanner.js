@@ -10,9 +10,10 @@ import { MESSAGES } from '../config.js';
 const OFFICIAL = ['pmbi_product_list', 'nppa_brand_mrp', 'nppa_ceiling_prices'];
 
 export function renderDataBanner() {
+  const status = getDataStatus();
+  renderFooterSources(status); // also on pages without a banner (the front page)
   const host = $('#data-banner');
   if (!host) return;
-  const status = getDataStatus();
   const notes = [];
   if (!status) notes.push(['danger', 'wifi-off', MESSAGES.OFFLINE]);
   else {
@@ -28,7 +29,6 @@ export function renderDataBanner() {
         el('div', { class: 'container-xl d-flex gap-2 align-items-start' }, icon(ic, 'mt-1'), el('span', {}, text))),
     ),
   );
-  renderFooterSources(status);
 }
 
 function renderFooterSources(status) {

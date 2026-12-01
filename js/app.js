@@ -13,11 +13,11 @@ import { initBasket, resetBasketMemory } from './services/basketService.js';
 import { clearReferences } from './services/referenceService.js';
 import { initStore, getState, setState } from './state/store.js';
 import { $ } from './ui/dom.js';
-import { toast, showStorageBanner, confirmDialog } from './ui/alerts.js';
-import { mountSearchView, restoreLastSearch } from './ui/searchView.js';
+import { toast, clearToasts, showStorageBanner, confirmDialog } from './ui/alerts.js';
+import { mountSearchView, restoreLastSearch, resetSearch } from './ui/searchView.js';
 import { mountBasketView } from './ui/basketView.js';
 import { mountCartBadge } from './ui/cartBadge.js';
-import { mountRoleSelector, openRoleSelector } from './ui/roleSelector.js';
+import { mountRoleSelector, openRoleSelector, needsRoleChoice } from './ui/roleSelector.js';
 import { mountA11yControls } from './ui/a11yControls.js';
 import { printBasket } from './ui/printView.js';
 import { renderDataBanner } from './ui/dataBanner.js';
@@ -29,7 +29,6 @@ function readPrefs() {
   const saved = storage.getJSON(STORAGE_KEYS.prefs, {}) || {};
   return {
     fontScale: FONT_SCALES.includes(saved.fontScale) ? saved.fontScale : DEFAULT_PREFS.fontScale,
-    highContrast: saved.highContrast === true,
   };
 }
 
@@ -68,16 +67,16 @@ async function boot() {
   else mountBasketView();
   bindGlobalButtons();
 
-  // The data status says which official lists are imported and whether they are stale.
-  // If the server cannot be reached the page still opens (the basket is saved on this device);
-  // the banner explains, and searches show a friendly error.
-  await loadDataStatus();
+  // The data status says which official lists are imported and whether they are stale. It only
+  // fills the banner, the footer's data line and the print sheet's list date, so the page does not
+  // wait for it: searching and the basket work at once, and the banner appears when it arrives.
+  // If the server cannot be reached the banner explains, and searches show a friendly error.
+  loadDataStatus().then(() => renderDataBanner());
   $('#loading-state').hidden = true;
-  renderDataBanner();
 
   setState({ status: 'ready', basket: initBasket(() => getState().role) });
   if (PAGE === 'search') restoreLastSearch();
-  if (!getState().role) openRoleSelector();
+  if (needsRoleChoice()) openRoleSelector(); // first thing at the start of every visit
 
   // Keep every open page in sync: other tabs (storage event) and Back/Forward cache (pageshow).
   window.addEventListener('storage', (event) => {
@@ -98,6 +97,10 @@ function bindGlobalButtons() {
     });
     if (!yes) return;
 
+    // Everything is cleared and the page redrawn at once: nothing here waits for the server, so no card,
+    // badge or total can go on showing the old basket. The basket is then read back from the emptied
+    // storage, the one place every card, badge and total takes it from.
+    const statusReloaded = resetApp(); // clears every SaltSaver key on this device now
     resetBasketMemory();
     clearReferences();
     try {
@@ -105,13 +108,12 @@ function bindGlobalButtons() {
     } catch {
       /* blocked */
     }
-    await resetApp();
-    renderDataBanner();
-    const searchInput = $('#search-input');
-    if (searchInput) searchInput.value = '';
+    if (PAGE === 'search') resetSearch();
+    clearToasts();
     setState({ role: null, prefs: { ...DEFAULT_PREFS }, search: IDLE_SEARCH, references: {}, entered: {}, basket: initBasket() });
     toast(MESSAGES.RESET_DONE, { variant: 'info' });
     openRoleSelector();
+    statusReloaded.then(() => renderDataBanner());
   });
 
   $('#banner-print').addEventListener('click', printBasket);
