@@ -63,7 +63,11 @@ If your password has `#`, write `%23`. Why: see [Step 9](04-MY-STEPS.md#step-9).
 
 Full guide: [docs/DATA_PIPELINE.md](../DATA_PIPELINE.md).
 
-## Put it online (not done yet)
+## Put it online
+
+**Live since 2026-12-03** at https://saltsaver-ten.vercel.app (Vercel project `saltsaver`, API in Tokyo). Deployed from this computer with `vercel deploy --prod`; GitHub is not connected, so a push does not deploy. `saltsaver.vercel.app` belongs to another Vercel account and cannot be used.
+
+How it was set up:
 
 1. Send PMBI the permission email first.
 2. On vercel.com, import the GitHub repository. Preset **Other**, no build command. The output directory is already set to `public` in `vercel.json`.
