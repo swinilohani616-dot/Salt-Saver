@@ -70,6 +70,8 @@ Full guide: [docs/DATA_PIPELINE.md](../DATA_PIPELINE.md).
 3. Add `DATABASE_URL` with Supabase's **Transaction pooler** link (port 6543).
 4. On GitHub, add the secret `DATABASE_URL` (Session pooler) for the data check.
 
+**Why Tokyo:** `vercel.json` runs the API in Tokyo (`hnd1`) because the database is there. From Washington, Vercel's default, every database trip would take about 150 ms longer.
+
 **Why two different links:** a Vercel function starts and stops all the time, so it needs the transaction pooler. Your computer stays connected, so it uses the session pooler.
 
 **Why not GitHub Pages:** it can only serve files. SaltSaver needs a server.

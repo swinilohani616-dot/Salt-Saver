@@ -115,6 +115,7 @@ Design documents:
 **Vercel Hobby.** Hobby is for personal, non-commercial use.
 1. Import the repository with framework preset **Other** and no build command. `vercel.json` sets the output directory to `public`, so Vercel serves only the website folder, and runs `api/index.js` for `/api/*`.
 2. In **Settings → Environment Variables**, add `DATABASE_URL` with Supabase's **Transaction pooler** string (port 6543).
+3. `vercel.json` runs the API in Tokyo (`"regions": ["hnd1"]`), next to the Supabase database (ap-northeast-1). If your database is elsewhere, pick the Vercel region closest to it: every search makes a trip to the database.
 
 **GitHub Actions** (scheduled data check):
 1. Add the repository secret `DATABASE_URL` (Session pooler).
