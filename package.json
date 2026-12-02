@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server/start.js",
+    "dev": "node --watch server/start.js",
     "dev:local": "node scripts/dev-local.js",
     "db:migrate": "node scripts/db-migrate.js",
     "db:reference": "node scripts/db-reference.js",
@@ -23,7 +24,7 @@
     "match:refresh": "node scripts/match-refresh.js",
     "check:sources": "node scripts/check-sources.js",
     "data:status": "node scripts/data-status.js",
-    "test": "node tests/run-node.js && node --test \"tests/server/*.test.js\""
+    "test": "node tests/client/run-node.js && node --test \"tests/server/*.test.js\""
   },
   "dependencies": {
     "express": "^5.3.0",

@@ -4,14 +4,14 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brandPriceAdapter, releaseFromListing } from '../../db/importers/brandPrices.js';
-import { createIngredientResolver, resolverDataFromCurated } from '../../lib/pharma/ingredients.js';
-import { CURATED_INGREDIENTS } from '../../db/reference/ingredients.js';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { brandPriceAdapter, releaseFromListing } from '../../db/import/importers/brandPrices.js';
+import { createIngredientResolver, resolverDataFromCurated } from '../../public/shared/pharma/ingredients.js';
+import { CURATED_INGREDIENTS } from '../../db/seed/ingredients.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { loadReferenceData } from '../../db/reference.js';
-import { stageImport, approveImport } from '../../db/pipeline.js';
-import { ADAPTERS } from '../../db/importers/index.js';
+import { loadReferenceData } from '../../db/seed/reference.js';
+import { stageImport, approveImport } from '../../db/import/pipeline.js';
+import { ADAPTERS } from '../../db/import/importers/index.js';
 
 const resolver = createIngredientResolver(resolverDataFromCurated(CURATED_INGREDIENTS));
 const cellOf = (row) => (f) => row[f] ?? '';

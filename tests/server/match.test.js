@@ -4,17 +4,17 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareProducts, STATUS } from '../../lib/pharma/match.js';
-import { parseComposition } from '../../lib/pharma/composition.js';
-import { createIngredientResolver, resolverDataFromCurated } from '../../lib/pharma/ingredients.js';
-import { CURATED_INGREDIENTS } from '../../db/reference/ingredients.js';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { compareProducts, STATUS } from '../../public/shared/pharma/match.js';
+import { parseComposition } from '../../public/shared/pharma/composition.js';
+import { createIngredientResolver, resolverDataFromCurated } from '../../public/shared/pharma/ingredients.js';
+import { CURATED_INGREDIENTS } from '../../db/seed/ingredients.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { loadReferenceData } from '../../db/reference.js';
-import { seedLegacy } from '../../db/seedLegacy.js';
-import { stageImport, approveImport } from '../../db/pipeline.js';
-import { pmbiAdapter } from '../../db/importers/pmbi.js';
-import { ADAPTERS } from '../../db/importers/index.js';
+import { loadReferenceData } from '../../db/seed/reference.js';
+import { seedLegacy } from '../../db/seed/seedLegacy.js';
+import { stageImport, approveImport } from '../../db/import/pipeline.js';
+import { pmbiAdapter } from '../../db/import/importers/pmbi.js';
+import { ADAPTERS } from '../../db/import/importers/index.js';
 import { findAlternatives, refreshMatches } from '../../db/matching.js';
 import { readFile } from 'node:fs/promises';
 
@@ -127,7 +127,7 @@ test('findAlternatives: only official Jan Aushadhi products are candidates, rank
   const db = await createPgliteDb();
   await migrate(db);
   await loadReferenceData(db);
-  await seedLegacy(db, { bytes: await readFile(new URL('../../data/sample-data.json', import.meta.url)), fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: await readFile(new URL('../../db/seed/sample-data.json', import.meta.url)), fileName: 'db/seed/sample-data.json' });
   const csv = [
     'Drug Code,Generic Name,Unit Size,MRP,Group Name',
     "T650,Paracetamol Tablets IP 650 mg,15's,15.00,Analgesic",
@@ -163,7 +163,7 @@ test('findAlternatives: only official Jan Aushadhi products are candidates, rank
 });
 
 test('brand review import: a brand checked from its pack can reach a verified match', async () => {
-  const { brandAdapter } = await import('../../db/importers/brands.js');
+  const { brandAdapter } = await import('../../db/import/importers/brands.js');
   const db = await createPgliteDb();
   await migrate(db);
   await loadReferenceData(db);

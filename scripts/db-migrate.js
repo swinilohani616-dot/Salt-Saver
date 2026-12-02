@@ -1,7 +1,7 @@
 /**
  * Applies pending migrations to DATABASE_URL: `npm run db:migrate`.
  */
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
 import { migrate } from '../db/migrate.js';
 
 loadEnvFile();

@@ -112,7 +112,7 @@ Then open **http://localhost:3000**. This quick version has sample brand names o
 
 | Document | For |
 |---|---|
-| [User workflow](USER_WORKFLOW.md) | How people move through the app |
+| [User workflow](docs/USER_WORKFLOW.md) | How people move through the app |
 | [Developer guide](docs/DEVELOPER_GUIDE.md) | Setting up, testing and publishing the project |
 | [Data pipeline](docs/DATA_PIPELINE.md) | How official prices are imported and checked |
 | [Data architecture](docs/DATA_ARCHITECTURE.md) | How the search and matching work |

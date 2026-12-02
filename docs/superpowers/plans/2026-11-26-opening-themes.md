@@ -112,4 +112,4 @@ test('opening fade: 1 at the top, 0 after 90% of a screen', (a) => {
   - With localStorage throwing (override `Storage.prototype.getItem` and `setItem` to throw before load), the page uses the device setting and the button still switches.
   - Emulating `colorScheme: 'light'`, then `'dark'`, with nothing stored makes the opening follow.
   - Under reduced motion, both themes show the end state at once.
-- [ ] **Step 4: Run `npm test`, then update the learning notes.** Update [learn/functions/05-landing-page.md](../../../learn/functions/05-landing-page.md), [learn/08-PAGES-HTML-CSS.md](../../../learn/08-PAGES-HTML-CSS.md) (IDs: `opening-theme`) and [learn/04-MY-STEPS.md](../../../learn/04-MY-STEPS.md) (Step 24).
+- [ ] **Step 4: Run `npm test`, then update the learning notes.** Update [learn/functions/05-landing-page.md](../../learn/functions/05-landing-page.md), [learn/08-PAGES-HTML-CSS.md](../../learn/08-PAGES-HTML-CSS.md) (IDs: `opening-theme`) and [learn/04-MY-STEPS.md](../../learn/04-MY-STEPS.md) (Step 24).

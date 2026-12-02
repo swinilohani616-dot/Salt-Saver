@@ -1,5 +1,5 @@
 /** Recomputes the stored match results for every brand: `npm run match:refresh`. */
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
 import { refreshMatches } from '../db/matching.js';
 
 loadEnvFile();

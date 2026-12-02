@@ -5,15 +5,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { loadReferenceData } from '../../db/reference.js';
-import { seedLegacy } from '../../db/seedLegacy.js';
-import { stageImport, approveImport } from '../../db/pipeline.js';
-import { pmbiAdapter } from '../../db/importers/pmbi.js';
-import { nppaAdapter } from '../../db/importers/nppa.js';
-import { brandAdapter } from '../../db/importers/brands.js';
-import { ADAPTERS } from '../../db/importers/index.js';
+import { loadReferenceData } from '../../db/seed/reference.js';
+import { seedLegacy } from '../../db/seed/seedLegacy.js';
+import { stageImport, approveImport } from '../../db/import/pipeline.js';
+import { pmbiAdapter } from '../../db/import/importers/pmbi.js';
+import { nppaAdapter } from '../../db/import/importers/nppa.js';
+import { brandAdapter } from '../../db/import/importers/brands.js';
+import { ADAPTERS } from '../../db/import/importers/index.js';
 import { createApp } from '../../server/app.js';
 
 let db;
@@ -32,7 +32,7 @@ before(async () => {
   db = await createPgliteDb();
   await migrate(db);
   await loadReferenceData(db);
-  await seedLegacy(db, { bytes: await readFile(new URL('../../data/sample-data.json', import.meta.url)), fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: await readFile(new URL('../../db/seed/sample-data.json', import.meta.url)), fileName: 'db/seed/sample-data.json' });
   await approve(pmbiAdapter, [
     'Drug Code,Generic Name,Unit Size,MRP,Group Name',
     "T650,Paracetamol Tablets IP 650 mg,15's,15.00,Analgesic",
@@ -145,6 +145,45 @@ test('stale data is flagged once the expected refresh window has passed', async 
   assert.equal(ja.stale, true);
   assert.equal(ja.ageDays, 61);
   assert.equal(r.sources.find((x) => x.id === 'nppa_ceiling_prices').stale, false, 'NPPA allows 400 days');
+});
+
+test('the default rate limit never refuses one person typing several searches in a minute', async () => {
+  // The search page asks for suggestions and results at every typing pause (js/ui/searchView.js),
+  // so at an ordinary typing speed one query costs about two requests per letter.
+  const app = createApp({ db, logger: { error: () => {} } });
+  const s = app.listen(0);
+  await new Promise((r) => s.once('listening', r));
+  const root = `http://127.0.0.1:${s.address().port}/api`;
+  const typed = ['paracetamol 500', 'metformin 500', 'amlodipine 5', 'atorvastatin 10', 'telmisartan 40', 'pantoprazole 40', 'azithromycin 500', 'cetirizine 10'];
+  const refused = [];
+  for (const query of typed) {
+    for (let n = 2; n <= query.length; n += 1) {
+      const q = encodeURIComponent(query.slice(0, n));
+      for (const path of [`suggest?q=${q}`, `search?q=${q}`]) {
+        const r = await fetch(`${root}/${path}`);
+        await r.arrayBuffer();
+        if (r.status === 429) refused.push(path);
+      }
+    }
+  }
+  await new Promise((r) => s.close(r));
+  assert.deepEqual(refused, [], 'an ordinary user was told "Too many searches"');
+});
+
+test('the health check and the demo data endpoint are rate limited too: each call reads the database', async () => {
+  for (const path of ['health', 'medicines']) {
+    const app = createApp({ db, logger: { error: () => {} }, rateLimitMax: 2 });
+    const s = app.listen(0);
+    await new Promise((r) => s.once('listening', r));
+    const codes = [];
+    for (let i = 0; i < 3; i += 1) {
+      const r = await fetch(`http://127.0.0.1:${s.address().port}/api/${path}`);
+      await r.arrayBuffer();
+      codes.push(r.status);
+    }
+    await new Promise((r) => s.close(r));
+    assert.deepEqual(codes, [200, 200, 429], `/api/${path}`);
+  }
 });
 
 test('per-IP rate limit on search', async () => {

@@ -2,8 +2,8 @@
  * Shows what data the app is serving: `npm run data:status`.
  * Use it to confirm that real official data (not only the demo seed) is in the database.
  */
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
-import { sourceStatus, dataCounts } from '../server/catalog.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
+import { sourceStatus, dataCounts } from '../server/queries/catalog.js';
 
 loadEnvFile();
 const db = createDbFromEnv(process.env, { max: 1 });

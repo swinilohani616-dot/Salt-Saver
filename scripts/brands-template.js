@@ -4,7 +4,7 @@
  * from each medicine's own pack, then `npm run import:brands -- --file <csv>`.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
 
 const OUT = 'imports/brand-review.csv';
 const q = (v) => (/[",\n]/.test(v ?? '') ? `"${String(v).replace(/"/g, '""')}"` : v ?? '');

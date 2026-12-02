@@ -3,7 +3,7 @@
  * static pages itself. DATABASE_URL is set in the Vercel project settings.
  */
 import { createApp } from '../server/app.js';
-import { createDbFromEnv } from '../server/db.js';
+import { createDbFromEnv } from '../db/connection/db.js';
 
 // One small pool per function instance; use Supabase's transaction pooler URL.
 const db = createDbFromEnv(process.env, { max: 1 });

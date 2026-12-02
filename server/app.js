@@ -8,24 +8,33 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import express from 'express';
-import { loadLegacyMedicines } from './medicines.js';
-import { rateLimit } from './rateLimit.js';
-import { searchProducts, suggest, sourceStatus, dataCounts, ceilingsFor, ceilingsForGroups, compositionLabel } from './catalog.js';
+import { loadLegacyMedicines } from './queries/medicines.js';
+import { rateLimit } from './middleware/rateLimit.js';
+import { searchProducts, suggest, sourceStatus, dataCounts, ceilingsFor, ceilingsForGroups, compositionLabel } from './queries/catalog.js';
 import { findAlternatives, loadProducts, CANDIDATE_SOURCE, BRAND_PRICE_SOURCE } from '../db/matching.js';
-import { groupProducts } from '../lib/pharma/groups.js';
-import { DISCLAIMER, RELEASE_CODES } from '../lib/pharma/match.js';
-import { formulationKey } from '../lib/pharma/formulation.js';
-import { formatStrength } from '../lib/pharma/strength.js';
+import { groupProducts } from '../public/shared/pharma/groups.js';
+import { DISCLAIMER, RELEASE_CODES } from '../public/shared/pharma/match.js';
+import { formulationKey } from '../public/shared/pharma/formulation.js';
+import { formatStrength } from '../public/shared/pharma/strength.js';
 
-const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const REPO = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = path.join(REPO, 'public');
 
-/** Only these parts of the repository are served as the website. */
+/** Only these parts of public/ are served as the website. */
 const PUBLIC_FILES = ['index.html', 'home.html', 'search.html', 'cart.html', 'favicon.svg'];
-const PUBLIC_DIRS = ['css', 'js', 'lib', 'tests', 'data', 'docs/screenshots'];
+const PUBLIC_DIRS = ['css', 'js', 'shared', 'assets'];
+/** Also served locally for the in-browser test page (tests/client/index.html), which loads the site's code and the demo data by their place in the repository. */
+const TEST_PAGE_DIRS = ['tests/client', 'public'];
+const TEST_PAGE_FILES = ['db/seed/sample-data.json'];
 
 const QUERY_RE = /^[\p{L}\p{N}\s+\-.,/%()'&]+$/u;
 const ID_RE = /^\d{1,18}$/;
 const STATUS_TTL_MS = 60_000;
+// Requests a minute per IP to /search, /suggest and /products. The search page asks for suggestions and
+// results at every typing pause, so one query typed at an ordinary speed costs about 20 requests: 60 a
+// minute refused people after their third search. Many mobile users in India also share one IP through
+// their carrier. 300 (5 a second) still stops a script hammering the database.
+const RATE_LIMIT_PER_MINUTE = 300;
 // Answers to /search and /suggest are kept for a minute (up to 500 of them), like the status: no answer is
 // ever more than a minute old, whatever changed the data. Their key also includes when each source was
 // last imported, so an approved import is seen as soon as the status has refreshed.
@@ -115,7 +124,7 @@ export function productSummary(p) {
  * @param {{db:{query:Function}, serveStatic?:boolean, logger?:Pick<Console,'error'>, trustProxy?:boolean|number|string,
  *          rateLimitMax?:number, answerTtlMs?:number}} options  answerTtlMs: 0 turns the answer cache off
  */
-export function createApp({ db, serveStatic = false, logger = console, trustProxy = false, rateLimitMax = 60, answerTtlMs = ANSWER_TTL_MS }) {
+export function createApp({ db, serveStatic = false, logger = console, trustProxy = false, rateLimitMax = RATE_LIMIT_PER_MINUTE, answerTtlMs = ANSWER_TTL_MS }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false); // ETags are set explicitly where they are useful
@@ -177,6 +186,9 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
     next();
   });
   const limited = rateLimit({ max: rateLimitMax, message: 'Too many searches. Please wait a minute and try again.' });
+  // /health and /medicines read the database on every call too. They have their own count, so an uptime
+  // monitor never uses up a person's searches.
+  const limitedOther = rateLimit({ max: rateLimitMax });
 
   // Wraps async handlers: HttpErrors become JSON errors; anything else is logged and becomes a 503.
   const handle = (fn) => async (req, res) => {
@@ -192,7 +204,7 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
     }
   };
 
-  api.get('/health', async (req, res) => {
+  api.get('/health', limitedOther, async (req, res) => {
     try {
       await db.query('select 1');
       res.json({ ok: true, database: 'up' });
@@ -278,7 +290,7 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
   }));
 
   // Phase 2 compatibility: the demo dataset in its original JSON shape (illustrative prices, clearly labelled).
-  api.get('/medicines', handle(async (req, res) => {
+  api.get('/medicines', limitedOther, handle(async (req, res) => {
     const payload = await loadLegacyMedicines(db);
     const etag = `"${payload.dataVersion}"`;
     res.set({ 'Cache-Control': 'no-cache', ETag: etag });
@@ -298,6 +310,12 @@ export function createApp({ db, serveStatic = false, logger = console, trustProx
     }
     for (const dir of PUBLIC_DIRS) {
       app.use(`/${dir}`, express.static(path.join(ROOT, dir), { dotfiles: 'ignore', fallthrough: true }));
+    }
+    for (const dir of TEST_PAGE_DIRS) {
+      app.use(`/${dir}`, express.static(path.join(REPO, dir), { dotfiles: 'ignore', fallthrough: true }));
+    }
+    for (const file of TEST_PAGE_FILES) {
+      app.get(`/${file}`, (req, res) => res.sendFile(path.join(REPO, file)));
     }
   }
 

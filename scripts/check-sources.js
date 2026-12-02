@@ -4,9 +4,9 @@
  * With --fail-on-attention the command exits 1 when something needs you, so GitHub emails you.
  */
 import { appendFile } from 'node:fs/promises';
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
-import { checkSources, checkSummaryMarkdown } from '../db/checks.js';
-import { downloadFile } from '../lib/import/download.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
+import { checkSources, checkSummaryMarkdown } from '../db/import/checks.js';
+import { downloadFile } from '../db/import/files/download.js';
 
 loadEnvFile();
 const failOnAttention = process.argv.includes('--fail-on-attention');

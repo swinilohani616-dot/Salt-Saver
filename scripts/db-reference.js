@@ -2,8 +2,8 @@
  * Loads the curated ingredient names and aliases into DATABASE_URL: `npm run db:reference`.
  * Safe to re-run; merges duplicate ingredients created before an alias existed.
  */
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
-import { loadReferenceData } from '../db/reference.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
+import { loadReferenceData } from '../db/seed/reference.js';
 
 loadEnvFile();
 const db = createDbFromEnv(process.env, { max: 1 });

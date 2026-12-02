@@ -6,7 +6,7 @@
  * Only products from the official PMBI list are candidates. The legacy demo
  * generics are never offered as alternatives.
  */
-import { compareProducts, statusRank, ENGINE_VERSION } from '../lib/pharma/match.js';
+import { compareProducts, statusRank, ENGINE_VERSION } from '../public/shared/pharma/match.js';
 
 export const CANDIDATE_SOURCE = 'pmbi_product_list';
 /** Official MRPs of branded medicines (NPPA Pharma Sahi Daam). */

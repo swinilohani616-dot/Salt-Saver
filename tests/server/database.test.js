@@ -5,15 +5,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { seedLegacy, PAIRING_REASONS } from '../../db/seedLegacy.js';
-import { loadReferenceData, loadResolver } from '../../db/reference.js';
-import { parseLegacyComposition, parseLegacyPack } from '../../db/legacyParse.js';
+import { seedLegacy, PAIRING_REASONS } from '../../db/seed/seedLegacy.js';
+import { loadReferenceData, loadResolver } from '../../db/seed/reference.js';
+import { parseLegacyComposition, parseLegacyPack } from '../../db/seed/legacyParse.js';
 import { createApp } from '../../server/app.js';
-import { validateDb } from '../../js/core/validate.js';
+import { validateDb } from '../../public/shared/core/validate.js';
 
-const SEED_PATH = new URL('../../data/sample-data.json', import.meta.url);
+const SEED_PATH = new URL('../../db/seed/sample-data.json', import.meta.url);
 const seedBytes = await readFile(SEED_PATH);
 const seedJson = JSON.parse(seedBytes.toString('utf8'));
 const quietLogger = { error: () => {} };
@@ -117,7 +117,7 @@ test('reference list loads ingredients and aliases, and re-loading is safe', asy
 
 test('loading the alias list merges ingredients an earlier import created under an alias', async () => {
   const db = await freshDb({ reference: false });
-  await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' }); // creates "amoxicillin", "vitamin d3"
+  await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' }); // creates "amoxicillin", "vitamin d3"
   assert.equal(await count(db, "select count(*) as n from ingredients where normalized_name in ('amoxicillin', 'vitamin d3')"), 2);
   const stats = await loadReferenceData(db);
   assert.ok(stats.merged.includes('amoxicillin -> amoxycillin'));
@@ -134,7 +134,7 @@ test('loading the alias list merges ingredients an earlier import created under 
 
 test('seed imports every legacy record with its source, marked needs_review', async () => {
   const db = await freshDb();
-  const result = await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
+  const result = await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
   assert.equal(result.skipped, false);
   assert.equal(result.stats.imported, 28);
   assert.equal(result.stats.failed, 0);
@@ -183,8 +183,8 @@ test('seed imports every legacy record with its source, marked needs_review', as
 
 test('re-seeding the same file changes nothing', async () => {
   const db = await freshDb();
-  await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
-  const again = await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
+  const again = await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
   assert.equal(again.skipped, true);
   assert.equal(await count(db, 'select count(*) as n from products'), 53);
   assert.equal(await count(db, 'select count(*) as n from price_history'), 53);
@@ -194,9 +194,9 @@ test('re-seeding the same file changes nothing', async () => {
 
 test('--force re-imports the same file in place, without duplicates', async () => {
   const db = await freshDb();
-  await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
   await db.query('update products set composition_key = null');
-  const again = await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json', force: true });
+  const again = await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json', force: true });
   assert.equal(again.skipped, false);
   assert.equal(await count(db, 'select count(*) as n from products'), 53);
   assert.equal(await count(db, 'select count(*) as n from source_records'), 28);
@@ -207,10 +207,10 @@ test('--force re-imports the same file in place, without duplicates', async () =
 
 test('a changed price keeps the old one in history instead of overwriting it', async () => {
   const db = await freshDb();
-  await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
   const changed = structuredClone(seedJson);
   changed.medicines[0].brandPrice = 31.5;
-  const result = await seedLegacy(db, { bytes: toBytes(changed), fileName: 'data/sample-data.json' });
+  const result = await seedLegacy(db, { bytes: toBytes(changed), fileName: 'db/seed/sample-data.json' });
   assert.equal(result.stats.pricesChanged, 1);
 
   const rows = await db.query(
@@ -225,10 +225,10 @@ test('a changed price keeps the old one in history instead of overwriting it', a
 
 test('a record that disappears is deactivated, not deleted', async () => {
   const db = await freshDb();
-  await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
   const smaller = structuredClone(seedJson);
   smaller.medicines = smaller.medicines.filter((m) => m.id !== 'med_128');
-  const result = await seedLegacy(db, { bytes: toBytes(smaller), fileName: 'data/sample-data.json' });
+  const result = await seedLegacy(db, { bytes: toBytes(smaller), fileName: 'db/seed/sample-data.json' });
   assert.equal(result.stats.deactivated, 2, 'Shelcal and its generic');
   assert.equal(await count(db, "select count(*) as n from products where source_key = 'med_128' and not is_active"), 1);
   await db.close();
@@ -266,7 +266,7 @@ test('two records that describe the same generic differently open a conflict', a
 
 test('a file with no valid records changes nothing and logs the failure', async () => {
   const db = await freshDb();
-  await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
   const bad = { schemaVersion: 1, medicines: [{ id: 'x' }] };
   await assert.rejects(seedLegacy(db, { bytes: toBytes(bad), fileName: 'bad.json' }), /No valid records/);
   await assert.rejects(seedLegacy(db, { bytes: Buffer.from('{oops'), fileName: 'bad.json' }), /not valid JSON/);
@@ -282,7 +282,7 @@ let db;
 let server;
 before(async () => {
   db = await freshDb();
-  await seedLegacy(db, { bytes: seedBytes, fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: seedBytes, fileName: 'db/seed/sample-data.json' });
   server = await startServer(db, { serveStatic: true });
 });
 after(async () => {
@@ -341,22 +341,22 @@ test('the API returns a friendly 503 when the database fails', async () => {
 });
 
 test('the local server serves the site but not the server code, database files or .env', async () => {
-  for (const path of ['/', '/search.html', '/cart.html', '/js/landing.js', '/css/landing.css', '/js/openingBoot.js', '/js/core/openingTheme.js', '/css/molecule.svg', '/js/background.js', '/js/ui/moleculeBackground.js', '/js/core/molecules.js', '/css/background.css', '/js/ui/themeToggle.js', '/js/app.js', '/css/styles.css', '/data/sample-data.json']) {
+  for (const path of ['/', '/search.html', '/cart.html', '/js/pages/landing.js', '/css/landing.css', '/js/boot/openingBoot.js', '/js/core/openingTheme.js', '/assets/images/molecule.svg', '/js/boot/background.js', '/js/ui/moleculeBackground.js', '/js/core/molecules.js', '/css/background.css', '/js/ui/themeToggle.js', '/js/pages/app.js', '/css/styles.css', '/db/seed/sample-data.json']) {
     assert.equal((await fetch(`${server.url}${path}`)).status, 200, path);
   }
-  assert.match(await (await fetch(`${server.url}/`)).text(), /js\/landing\.js/, 'the front page is the landing page');
+  assert.match(await (await fetch(`${server.url}/`)).text(), /js\/pages\/landing\.js/, 'the front page is the landing page');
   assert.match(await (await fetch(`${server.url}/search.html`)).text(), /id="search-input"/, 'search.html is the search page');
   for (const page of ['/', '/search.html', '/cart.html']) {
     const html = await (await fetch(`${server.url}${page}`)).text();
     assert.match(html, /css\/background\.css/, `${page} loads the shared molecule background styles`);
-    assert.match(html, /js\/background\.js/, `${page} loads the shared molecule background`);
+    assert.match(html, /js\/boot\/background\.js/, `${page} loads the shared molecule background`);
     assert.match(html, /class="site-bg"/, `${page} has the background layer`);
     assert.match(html, /class="site-bg-light"/, `${page} has the light-theme background layer`);
-    assert.match(html, /js\/openingBoot\.js/, `${page} sets the light/dark theme before the first paint`);
+    assert.match(html, /js\/boot\/openingBoot\.js/, `${page} sets the light/dark theme before the first paint`);
     assert.match(html, /id="opening-theme"/, `${page} has the light/dark button`);
     assert.doesNotMatch(html, /class="opening-bg"/, `${page}: the old opening-only light layer is gone`);
   }
-  for (const path of ['/server/db.js', '/db/migrations/001_initial_schema.sql', '/.env', '/package.json', '/node_modules/pg/package.json', '/js/../server/db.js']) {
+  for (const path of ['/server/app.js', '/db/connection/db.js', '/db/migrations/001_initial_schema.sql', '/db/seed/seedLegacy.js', '/.env', '/package.json', '/node_modules/pg/package.json', '/js/../server/app.js']) {
     assert.equal((await fetch(`${server.url}${path}`)).status, 404, path);
   }
 });

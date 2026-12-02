@@ -5,12 +5,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prepText } from '../../lib/pharma/text.js';
-import { parseStrength, parseStrengthList, sameStrength, canonicalStrength, formatStrength } from '../../lib/pharma/strength.js';
-import { createIngredientResolver, resolverDataFromCurated } from '../../lib/pharma/ingredients.js';
-import { parseComposition, formatComposition } from '../../lib/pharma/composition.js';
-import { parsePack, unitPrice } from '../../lib/pharma/pack.js';
-import { CURATED_INGREDIENTS } from '../../db/reference/ingredients.js';
+import { prepText } from '../../public/shared/pharma/text.js';
+import { parseStrength, parseStrengthList, sameStrength, canonicalStrength, formatStrength } from '../../public/shared/pharma/strength.js';
+import { createIngredientResolver, resolverDataFromCurated } from '../../public/shared/pharma/ingredients.js';
+import { parseComposition, formatComposition } from '../../public/shared/pharma/composition.js';
+import { parsePack, unitPrice } from '../../public/shared/pharma/pack.js';
+import { CURATED_INGREDIENTS } from '../../db/seed/ingredients.js';
 
 const resolver = createIngredientResolver(resolverDataFromCurated(CURATED_INGREDIENTS));
 const parse = (s) => parseComposition(s, resolver);

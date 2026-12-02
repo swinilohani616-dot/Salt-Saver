@@ -6,17 +6,17 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { loadReferenceData } from '../../db/reference.js';
-import { seedLegacy } from '../../db/seedLegacy.js';
-import { stageImport, approveImport } from '../../db/pipeline.js';
-import { pmbiAdapter } from '../../db/importers/pmbi.js';
-import { brandAdapter } from '../../db/importers/brands.js';
-import { brandPriceAdapter } from '../../db/importers/brandPrices.js';
-import { ADAPTERS } from '../../db/importers/index.js';
+import { loadReferenceData } from '../../db/seed/reference.js';
+import { seedLegacy } from '../../db/seed/seedLegacy.js';
+import { stageImport, approveImport } from '../../db/import/pipeline.js';
+import { pmbiAdapter } from '../../db/import/importers/pmbi.js';
+import { brandAdapter } from '../../db/import/importers/brands.js';
+import { brandPriceAdapter } from '../../db/import/importers/brandPrices.js';
+import { ADAPTERS } from '../../db/import/importers/index.js';
 import { createApp } from '../../server/app.js';
-import { parseQuery } from '../../lib/pharma/query.js';
+import { parseQuery } from '../../public/shared/pharma/query.js';
 
 let db;
 let base;
@@ -37,7 +37,7 @@ before(async () => {
   db = await createPgliteDb();
   await migrate(db);
   await loadReferenceData(db);
-  await seedLegacy(db, { bytes: await readFile(new URL('../../data/sample-data.json', import.meta.url)), fileName: 'data/sample-data.json' });
+  await seedLegacy(db, { bytes: await readFile(new URL('../../db/seed/sample-data.json', import.meta.url)), fileName: 'db/seed/sample-data.json' });
   await approve(pmbiAdapter, [
     'Drug Code,Generic Name,Unit Size,MRP,Group Name',
     ...Array.from({ length: 24 }, (_, i) => `C${i},Paracetamol ${100 + i}mg and Tramadol 37.5mg Tablets,10's,13.62,Analgesic`),

@@ -23,6 +23,7 @@ npm run dev:local            # http://localhost:3000
 ```bash
 npm run db:setup             # tables, ingredient aliases, demo brands
 npm start                    # http://localhost:3000
+npm run dev                  # the same, restarting when server code changes
 npm run data:status          # what data is loaded and how fresh it is
 ```
 
@@ -32,7 +33,7 @@ Until you import the official lists, the app shows no alternatives or savings, a
 
 | Command | What it does |
 |---|---|
-| `npm start` / `npm run dev:local` | Run the site and API (Supabase / local database) |
+| `npm start` / `npm run dev` / `npm run dev:local` | Run the site and API (Supabase / Supabase with restart on changes / local database). Only one can use a port: a second one stops and says so |
 | `npm run db:setup` | Migrations, ingredient aliases, demo seed (`db:migrate`, `db:reference`, `db:seed`) |
 | `npm run import:ja -- --file <csv/pdf> [--as-of YYYY-MM-DD]` | Stage a Jan Aushadhi list for review |
 | `npm run import:brand-prices -- --file <csv> [--as-of YYYY-MM-DD]` | Stage branded medicine MRPs from NPPA's Pharma Sahi Daam for review |
@@ -74,36 +75,45 @@ They cover:
 - **Scheduled checks and stale detection.**
 - **The card, basket, roles, validation and accessibility logic.**
 
-The front-end suite also runs in a browser at `http://localhost:3000/tests/`. CI runs everything on every push (`.github/workflows/test.yml`).
+The front-end suite also runs in a browser at `http://localhost:3000/tests/client/`. CI runs everything on every push (`.github/workflows/test.yml`).
 
 ## Project structure
 
 ```
-index.html             front page: 3D capsule landing; its search hands off to search.html?q=…
-search.html, cart.html search and basket pages
-css/                   theme, print layout
-js/                    front end: app.js, config.js, core/ (pure logic), services/ (API, basket, storage), ui/ (views)
-lib/pharma/            normalisation, query reading, matching engine and result grouping (shared by server and browser)
-lib/import/            CSV, PDF table, column mapping and download helpers
-server/                Express API, database access, catalogue queries, rate limit
+public/                FRONTEND: the website, and the only folder served to browsers
+  index.html           front page: 3D capsule landing; its search hands off to search.html?q=…
+  home.html            home page
+  search.html, cart.html  search and basket pages
+  assets/images/       images used by the pages
+  css/                 theme, page styles, print layout
+  js/                  browser-only code: pages/ (one entry per page), boot/ (every page), core/ (pure logic),
+                       services/ (API, basket, storage), state/, ui/ (views)
+  shared/              code the server uses too: config.js, core/ (normalise, validate, savings),
+                       pharma/ (query reading, matching engine, result grouping)
 api/index.js           Vercel serverless entry
-db/                    migrations, import pipeline, importers (PMBI, NPPA, brand prices, brand review), matching, checks
-db/reference/          curated ingredient names and aliases
+server/                BACKEND: Express API (app.js), middleware/ (rate limit), queries/ (catalogue reads)
+db/                    DATABASE
+  connection/          Supabase / Postgres and local PGlite access
+  migrations/          the schema
+  seed/                demo dataset (brand names and compositions only; its prices are never shown),
+                       curated ingredient names and aliases
+  import/              import pipeline, importers (PMBI, NPPA, brand prices, brand review), checks,
+                       files/ (CSV, PDF table, column mapping and download helpers)
+  matching.js          matching against the catalogue (API and imports)
 scripts/               command-line tools (see Commands)
-tests/                 front-end suite (harness) and tests/server (node:test)
-data/sample-data.json  the original demo dataset: brand names and compositions only (its prices are never shown)
-docs/                  guides, data design, diagrams, test log, screenshots
+tests/                 client/ (front-end suite and its harness), server/ (node:test), helpers/
+docs/                  guides, data design, diagrams, test log, screenshots, learn/ (study guide), design/
 ```
 
 Design documents:
 - [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md): the current data, search, matching and API design.
 - [DATA_PIPELINE.md](DATA_PIPELINE.md): how to import and verify official data.
-- [ARCHITECTURE.md](../ARCHITECTURE.md), [USER_WORKFLOW.md](../USER_WORKFLOW.md), [DIAGRAMS.md](DIAGRAMS.md): the original static version.
+- [ARCHITECTURE.md](ARCHITECTURE.md), [USER_WORKFLOW.md](USER_WORKFLOW.md), [DIAGRAMS.md](DIAGRAMS.md): the original static version.
 
 ## Deploy (free)
 
 **Vercel Hobby.** Hobby is for personal, non-commercial use.
-1. Import the repository with framework preset **Other**, no build command, and output directory `.`. Vercel serves the pages and runs `api/index.js` for `/api/*` (`vercel.json`).
+1. Import the repository with framework preset **Other** and no build command. `vercel.json` sets the output directory to `public`, so Vercel serves only the website folder, and runs `api/index.js` for `/api/*`.
 2. In **Settings → Environment Variables**, add `DATABASE_URL` with Supabase's **Transaction pooler** string (port 6543).
 
 **GitHub Actions** (scheduled data check):

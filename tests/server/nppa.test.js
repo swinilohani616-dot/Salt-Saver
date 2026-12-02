@@ -5,12 +5,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { loadReferenceData } from '../../db/reference.js';
-import { stageImport, approveImport } from '../../db/pipeline.js';
-import { nppaAdapter, parseCeilingUnit, parseIndianDate, unitKey } from '../../db/importers/nppa.js';
-import { ADAPTERS } from '../../db/importers/index.js';
+import { loadReferenceData } from '../../db/seed/reference.js';
+import { stageImport, approveImport } from '../../db/import/pipeline.js';
+import { nppaAdapter, parseCeilingUnit, parseIndianDate, unitKey } from '../../db/import/importers/nppa.js';
+import { ADAPTERS } from '../../db/import/importers/index.js';
 import { nppaPdf } from '../helpers/nppaFixture.js';
 
 const count = async (db, sql, params) => Number((await db.query(sql, params))[0].n);

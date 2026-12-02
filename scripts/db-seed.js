@@ -4,14 +4,14 @@
  */
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
-import { seedLegacy } from '../db/seedLegacy.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
+import { seedLegacy } from '../db/seed/seedLegacy.js';
 import { printSeedResult } from './seedReport.js';
 
 loadEnvFile();
 const args = process.argv.slice(2);
 const force = args.includes('--force');
-const file = args.find((a) => !a.startsWith('--')) || 'data/sample-data.json';
+const file = args.find((a) => !a.startsWith('--')) || 'db/seed/sample-data.json';
 const db = createDbFromEnv(process.env, { max: 1 });
 try {
   const bytes = await readFile(file);

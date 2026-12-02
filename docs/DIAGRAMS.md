@@ -2,33 +2,33 @@
 
 > **Note (Nov 2026):** these diagrams show the original static version. The current data flow is shown in [DATA_ARCHITECTURE.md](DATA_ARCHITECTURE.md#overview).
 
-> Mermaid sources for every diagram. They render on GitHub; in VS Code install "Markdown Preview Mermaid Support". See [ARCHITECTURE.md](../ARCHITECTURE.md) and [USER_WORKFLOW.md](../USER_WORKFLOW.md).
+> Mermaid sources for every diagram. They render on GitHub; in VS Code install "Markdown Preview Mermaid Support". See [ARCHITECTURE.md](ARCHITECTURE.md) and [USER_WORKFLOW.md](USER_WORKFLOW.md).
 
 ## System architecture
 *ARCHITECTURE §1–2* — Four layers in a static, browser-only app. Arrows point downward only: core never imports from services or UI, so it can be tested on its own and reused in a React refactor.
 
 ```mermaid
 flowchart TB
-  subgraph UI["UI layer · js/ui"]
+  subgraph UI["UI layer · public/js/ui"]
     direction LR
     RS[roleSelector] ~~~ SV[searchView] ~~~ MC[medicineCard] ~~~ BV[basketView]
     A11Y[a11yControls] ~~~ PV[printView] ~~~ AL[alerts]
   end
-  subgraph ST["State · js/state"]
+  subgraph ST["State · public/js/state"]
     STORE[("store.js: role, results, basket, prefs, banner")]
   end
-  subgraph SVC["Services · js/services"]
+  subgraph SVC["Services · public/js/services"]
     direction LR
     MS[medicineService] ~~~ BS[basketService] ~~~ DS[dataService] ~~~ STG[storage]
   end
-  subgraph CORE["Core · js/core · pure functions"]
+  subgraph CORE["Core · public/js/core · pure functions"]
     direction LR
     N[normalize] ~~~ SI[saltIndex] ~~~ SE[search] ~~~ SA[savings]
     VA[validate] ~~~ RO[roles] ~~~ SZ[sanitize] ~~~ ER[errors]
   end
   subgraph DATA["Data"]
     direction LR
-    JSON[/"data/sample-data.json"/] ~~~ LS[("localStorage saltsaver:v1:*")] ~~~ MEM[("in-memory fallback")]
+    JSON[/"db/seed/sample-data.json"/] ~~~ LS[("localStorage saltsaver:v1:*")] ~~~ MEM[("in-memory fallback")]
   end
   UI -- "user actions" --> SVC
   SVC -- "setState" --> ST

@@ -3,12 +3,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { loadReferenceData } from '../../db/reference.js';
-import { stageImport, approveImport } from '../../db/pipeline.js';
-import { ADAPTERS } from '../../db/importers/index.js';
-import { checkSources, checkSummaryMarkdown } from '../../db/checks.js';
+import { loadReferenceData } from '../../db/seed/reference.js';
+import { stageImport, approveImport } from '../../db/import/pipeline.js';
+import { ADAPTERS } from '../../db/import/importers/index.js';
+import { checkSources, checkSummaryMarkdown } from '../../db/import/checks.js';
 
 const JA_CSV = ['Drug Code,Generic Name,Unit Size,MRP,Group Name', "T650,Paracetamol Tablets IP 650 mg,15's,15.00,Analgesic"].join('\n');
 

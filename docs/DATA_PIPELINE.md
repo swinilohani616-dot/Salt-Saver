@@ -56,7 +56,7 @@ npm run import:ja -- --file list.csv --map mrp="MRP (in Rs.)" --map unitSize="Pa
 
 Fields: `drugCode`, `genericName`, `unitSize`, `mrp`, `group`.
 
-**If the reading rules change.** The same file is normally refused as "no new version". After a fix in `lib/pharma/`, read the newest imported file again with `--reread`:
+**If the reading rules change.** The same file is normally refused as "no new version". After a fix in `public/shared/pharma/`, read the newest imported file again with `--reread`:
 
 ```bash
 npm run import:ja -- --file <same file>.csv --as-of <same date> --reread
@@ -77,7 +77,7 @@ It is staged for review like any import, and the report lists only the rows that
 
 Things to know about NPPA data:
 - **Units and pack sizes.** Ceiling prices are per unit, as given in the Unit column ("1 Tablet", "1 ml", "Each Pack (10 ml)"). NPPA prices pack sizes and glass or non-glass containers separately, so these are kept apart.
-- **GST.** Ceiling prices exclude GST. The app adds 5% GST before warning that an MRP is above the ceiling (`GST_RATE_FOR_CEILING_CHECK` in `js/core/unitSavings.js`). Check that rate if GST on medicines changes.
+- **GST.** Ceiling prices exclude GST. The app adds 5% GST before warning that an MRP is above the ceiling (`GST_RATE_FOR_CEILING_CHECK` in `public/shared/core/unitSavings.js`). Check that rate if GST on medicines changes.
 - **Notification PDFs.** Ad-hoc notifications can be imported as PDFs if they use the usual table layout. If one cannot be read, copy its rows into a CSV with the headers `Medicines, Dosage form and Strength, Unit, Ceiling price, S.O. No, Date` and import that.
 - **Tested on a real file.** The PDF reader was tested on NPPA's 30.09.2020 list: it read 843 of 887 rows. The other 44 rows (stents, medical gases, IUDs, IV fluids "with special features", and rows missing a strength) are listed in the report and left out.
 
@@ -148,7 +148,7 @@ To have the scheduled check pick up new versions automatically, set `PMBI_LIST_U
 
 ## 6. Ingredient names
 
-`db/reference/ingredients.js` lists ingredients by their Indian names, with their aliases: the INN or US name, older British spellings, abbreviations and salt spellings. Examples: paracetamol / acetaminophen / PCM, amoxycillin / amoxicillin, salbutamol / albuterol, adrenaline / epinephrine.
+`db/seed/ingredients.js` lists ingredients by their Indian names, with their aliases: the INN or US name, older British spellings, abbreviations and salt spellings. Examples: paracetamol / acetaminophen / PCM, amoxycillin / amoxicillin, salbutamol / albuterol, adrenaline / epinephrine.
 
 Each import report lists the ingredient names that are not in this list. When one is really another name for a listed ingredient, add it as an alias and run `npm run db:reference`. The loader also merges any duplicate ingredients that were already imported.
 

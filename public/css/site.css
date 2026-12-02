@@ -1,0 +1,150 @@
+/*
+ * Site chrome shared by the search and basket pages (search.html, cart.html): colour tokens, the
+ * top bar and the footer, laid out like the reference design (the Stitch screen.png) in
+ * SaltSaver's own colours. The front page (index.html) is the capsule intro and keeps its own bar.
+ *
+ * Sizes are in em on a 16px base that follows the text-size buttons (--font-scale, css/styles.css),
+ * so A+ enlarges the bar and the footer too.
+ */
+:root{
+ --h-ink:#eef0f2;--h-soft:#c9ced5;--h-mute:#a6aeb8;
+ --h-card:#151a21;--h-well:#1b2129;--h-chip:#1b2129;--h-line:#2b323c;--h-line-2:#4a5360;
+ --h-low:rgba(21,26,33,.55);--h-foot:rgba(12,15,19,.82);
+ --h-kicker:#7fd8b5;--h-link:#7fd8b5;--h-save:#7fd8b5;
+ --h-mint-soft:rgba(127,216,181,.12);--h-mint-line:rgba(127,216,181,.3);--h-on-mint:#7fd8b5;
+ --h-coral:#ff5b4a;--h-coral-hover:#ff7a6b;--h-on-coral:#1a0a07;
+ --h-coral-soft:rgba(255,91,74,.12);--h-coral-text:#ff5b4a;--h-accent-line:#ff5b4a;
+ --h-bone-soft:rgba(243,239,232,.1);--h-tag-bg:#f3efe8;--h-tag-text:#0c0f13;
+ --h-dark-btn:#f3efe8;--h-dark-btn-text:#0c0f13;
+ --h-bar:rgba(12,15,19,.86);
+ --h-shadow:0 1px 2px rgba(0,0,0,.3);--h-shadow-md:0 4px 20px -2px rgba(0,0,0,.35)}
+html[data-opening=light]{
+ --h-ink:#0f1c26;--h-soft:#3f4d5a;--h-mute:#5d6b78;
+ --h-card:#fff;--h-well:#f1f4f7;--h-chip:#e9eef2;--h-line:#d3dbe3;--h-line-2:#aab6c2;
+ --h-low:rgba(255,255,255,.5);--h-foot:rgba(255,255,255,.62);
+ --h-kicker:#5d6b78;--h-link:#c43a2a;--h-save:#0f1c26;
+ --h-mint-soft:rgba(127,216,181,.3);--h-mint-line:rgba(127,216,181,.7);--h-on-mint:#0f1c26;
+ --h-coral-soft:rgba(255,91,74,.14);--h-coral-text:#c43a2a;--h-accent-line:#c43a2a;
+ --h-bone-soft:rgba(15,28,38,.07);--h-tag-bg:#0f1c26;--h-tag-text:#fff;
+ --h-dark-btn:#0f1c26;--h-dark-btn-text:#fff;
+ --h-bar:rgba(255,255,255,.86);
+ --h-shadow:0 1px 2px rgba(20,40,60,.06);--h-shadow-md:0 4px 20px -2px rgba(20,40,60,.08)}
+
+/* ---------- shared pieces ---------- */
+/* The same side edges as the capsule intro's bar on the front page (padding max(5vw,16px) in css/landing.css). */
+.ss-wrap{max-width:calc(1296px + 2 * max(5vw,16px));margin:0 auto;padding:0 max(5vw,16px)}
+.h-card{background:var(--h-card);border:1px solid var(--h-line);border-radius:4px;box-shadow:var(--h-shadow)}
+/* Square icon tiles, as in the reference's step cards and badges. */
+.h-tile{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:4px;font-size:20px}
+.h-tile.mint{background:var(--h-mint-soft);color:var(--h-on-mint)}
+.h-tile.bone{background:var(--h-bone-soft);color:var(--h-ink)}
+.h-tile.coral{background:var(--h-coral-soft);color:var(--h-coral-text)}
+
+/* SaltSaver's capsule mark, as in the intro's bar, with the reference's two-line name block. */
+.ss-logo{display:inline-flex;align-items:center;gap:.75em;color:var(--h-ink);text-decoration:none;line-height:1}
+.ss-logo:hover{color:var(--h-ink)}
+.ss-logo i{flex:none;width:1.75em;height:.8125em;border-radius:.45em;background:linear-gradient(90deg,#ff5b4a 50%,#f3efe8 50%)}
+html[data-opening=light] .ss-logo i{box-shadow:inset 0 0 0 1px #c9d2da}
+.ss-logo b{display:block;font-size:1.375em;font-weight:700;letter-spacing:-.015em}
+.ss-logo small{display:block;margin-top:.45em;font-size:.625em;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--h-mute)}
+
+/* ---------- top bar: logo, page links, actions (the reference's header) ---------- */
+.ss-topbar{position:sticky;top:0;z-index:1030;font-size:calc(16px * var(--font-scale,1));font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;line-height:1.5;color:var(--h-ink);background:var(--h-bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--h-line);box-shadow:0 1px 8px rgba(0,0,0,.04)}
+.ss-bar-in{display:flex;align-items:center;justify-content:space-between;gap:1.5em;min-height:5em}
+.ss-links{display:flex;align-items:center;gap:2.5em;margin:0;padding:0;list-style:none}
+.ss-links a{position:relative;display:inline-flex;align-items:center;gap:.4em;padding:.5em 0;color:var(--h-soft);font-size:.9375em;font-weight:500;text-decoration:none;transition:color .2s}
+.ss-links a:hover{color:var(--h-ink)}
+.ss-links a[aria-current]{color:var(--h-ink);font-weight:600}
+.ss-links a[aria-current]::after{content:'';position:absolute;left:0;right:0;bottom:-.25em;height:2px;border-radius:1px;background:var(--h-accent-line)}
+.ss-actions{display:flex;align-items:center;gap:.75em}
+.ss-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:2.75em;padding:.5em 1.5em;border-radius:4px;border:1px solid transparent;font-family:inherit;font-size:.875em;line-height:1.25;font-weight:600;letter-spacing:.02em;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.ss-btn .bi{font-size:1.15em;line-height:1}
+.ss-btn-coral{background:var(--h-coral);color:var(--h-on-coral)}
+.ss-btn-coral:hover{background:var(--h-coral-hover);color:var(--h-on-coral)}
+.ss-square{width:2.75em;min-height:0;height:2.75em;padding:0;font-size:1em;background:var(--h-dark-btn);color:var(--h-dark-btn-text)}
+.ss-square:hover{opacity:.9;color:var(--h-dark-btn-text)}
+.ss-square .bi{font-size:1.125em}
+/* The light/dark button shows what it switches to. */
+.ss-theme .theme-moon,html[data-opening=light] .ss-theme .theme-sun{display:none}
+html[data-opening=light] .ss-theme .theme-moon{display:inline}
+/* Basket count on the basket button (filled by js/ui/cartBadge.js, or js/pages/home.js on the front page). */
+.ss-count{position:absolute;top:-.55em;right:-.55em;min-width:1.5em;height:1.5em;padding:0 .35em;border-radius:.75em;background:var(--h-ink);color:var(--h-card);border:2px solid var(--h-card);font-size:.75em;line-height:1.2;font-weight:700;display:inline-grid;place-items:center}
+.ss-count:empty{display:none}
+.ss-count.is-bumped{animation:ss-count-bump .45s ease}
+@keyframes ss-count-bump{40%{transform:scale(1.3)}}
+.ss-btn-coral[aria-current=page]{box-shadow:0 0 0 2px var(--h-card),0 0 0 4px var(--h-coral)}
+.ss-menu-toggle{display:none}
+.ss-menu-links{display:none}
+
+/* ---------- controls strip (search and basket pages): role, text size, theme, reset ---------- */
+.ss-utility{background:var(--h-well);border-bottom:1px solid var(--h-line)}
+.ss-utility-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.375em 1em;min-height:2.75em;padding-block:.25em}
+.ss-utility-label{color:var(--h-mute);font-size:.75em;font-weight:600;letter-spacing:.06em}
+.ss-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.375em}
+.ss-tool{display:inline-flex;align-items:center;gap:.4em;min-height:2.25em;padding:.25em .75em;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--h-soft);font-family:inherit;font-size:.8125em;line-height:1.25;font-weight:600;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.ss-tool .bi{font-size:1.1em;margin:0!important}
+.ss-tool:hover{background:var(--h-card);border-color:var(--h-line);color:var(--h-ink)}
+.ss-tool[aria-pressed=true]{background:var(--h-card);border-color:var(--h-line-2);color:var(--h-ink)}
+.ss-tool:disabled{opacity:.45;cursor:not-allowed}
+.ss-size{display:inline-flex;border:1px solid var(--h-line);border-radius:4px;overflow:hidden}
+.ss-size .ss-tool{border:0;border-radius:0;min-width:2.5em;justify-content:center}
+.ss-size .ss-tool+.ss-tool{border-left:1px solid var(--h-line)}
+.ss-divider{width:1px;height:1.25em;background:var(--h-line)}
+
+/* Desktop: the strip always shows above the bar. Below 1200px it is a menu opened from the bar. */
+@media(min-width:1200px){
+ #nav-tools.collapse{display:block!important;height:auto!important}
+}
+@media(max-width:1199.98px){
+ .ss-topbar--tools{display:flex;flex-direction:column}
+ .ss-utility{order:2;border-bottom:0;border-top:1px solid var(--h-line)}
+ .ss-utility-in{flex-direction:column;align-items:stretch;padding-block:.75em 1em}
+ .ss-utility-label{display:none}
+ .ss-tools{gap:.5em}
+ .ss-divider{display:none}
+ .ss-topbar--tools .ss-bar .ss-links{display:none}
+ .ss-menu-links{display:grid;gap:.25em;margin:0 0 .5em;padding:0 0 .75em;list-style:none;border-bottom:1px solid var(--h-line)}
+ .ss-menu-links a{display:block;padding:.5em 0;color:var(--h-ink);font-weight:500;text-decoration:none}
+ .ss-menu-links a[aria-current=page]{color:var(--h-coral-text);font-weight:700}
+ .ss-menu-toggle{display:inline-flex}
+ .ss-bar-in{min-height:4em}
+}
+@media(max-width:480px){
+ .ss-logo small{display:none}
+ .ss-btn:not(.ss-square){padding-inline:1em}
+ .ss-hide-xs{display:none}
+}
+
+/* ---------- footer: disclaimer, brand, link columns, base line (the reference's footer) ---------- */
+.h-footer{position:relative;z-index:1;margin-top:4em;padding:4em 0 2.5em;font-size:calc(16px * var(--font-scale,1));font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;line-height:1.5;background:var(--h-foot);border-top:1px solid var(--h-line);color:var(--h-soft)}
+.h-footer h2{margin:0;text-shadow:none;color:var(--h-ink)}
+.h-footer p{max-width:none}
+.h-disclaimer{display:flex;align-items:center;gap:1.5em;margin-bottom:4em;padding:2.5em}
+.h-disclaimer .h-tile{width:2.25em;height:2.25em;font-size:1.125em}
+.h-footer .h-disclaimer h2{margin-bottom:.25em;font-size:1em;line-height:1.5;font-weight:600;letter-spacing:0}
+.h-disclaimer p{margin:0;font-size:.8125em;line-height:1.55;color:var(--h-soft)}
+.h-foot-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.5em;margin-bottom:4em}
+.h-foot-brand{grid-column:span 5;padding-right:2.5em}
+.h-foot-brand .ss-logo{margin-bottom:1em}
+.h-foot-brand p{margin:0 0 1.5em;max-width:24em;font-size:.9375em;line-height:1.6}
+.h-foot-brand .h-foot-pill{display:inline-flex;align-items:center;gap:.35em;margin:0;padding:.25em 1em;border-radius:999px;background:var(--h-mint-soft);color:var(--h-on-mint);font-size:.75em;line-height:1.35;font-weight:600;letter-spacing:.03em}
+.h-foot-cols{grid-column:span 7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5em}
+.h-footer .h-foot-col h2{margin:0 0 1em;font-size:.6875em;line-height:1.45;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--h-kicker)}
+.h-foot-col ul{list-style:none;margin:0;padding:0;display:grid;gap:.5em}
+.h-foot-col a{display:inline-block;padding:.25em 0;color:var(--h-soft);font-size:.8125em;line-height:1.55;text-decoration:none}
+.h-foot-col a:hover{color:var(--h-ink);text-decoration:underline;text-underline-offset:3px}
+.h-foot-col p{margin:0;font-size:.8125em;line-height:1.55}
+.h-foot-base{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5em 1.5em;padding-top:1.5em;border-top:1px solid var(--h-line);font-size:.75em;line-height:1.35;font-weight:600;letter-spacing:.03em;color:var(--h-mute)}
+.h-foot-base p{margin:0;display:inline-flex;align-items:center;gap:.5em}
+.h-foot-base .bi{color:var(--h-kicker);font-size:1.35em}
+.ss-topbar,.ss-topbar a,.h-footer,.h-card{transition:background-color .3s,border-color .3s,color .3s}
+@media(max-width:1023px){
+ .h-foot-grid{grid-template-columns:minmax(0,1fr)}
+ .h-foot-brand,.h-foot-cols{grid-column:1/-1;padding-right:0}
+}
+@media(max-width:767px){
+ .h-disclaimer{flex-direction:column;align-items:flex-start;padding:1.5em;gap:1em}
+ .h-foot-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){.h-foot-cols{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.ss-topbar *,.h-footer *,.ss-topbar,.h-footer{animation:none!important;transition:none!important}}

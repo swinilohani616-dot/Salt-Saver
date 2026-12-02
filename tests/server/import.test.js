@@ -5,16 +5,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { parseCsv } from '../../lib/import/csv.js';
-import { mapColumns, findHeader, parseMapArgs } from '../../lib/import/columns.js';
-import { extractPdfTable } from '../../lib/import/pdfTable.js';
-import { downloadFile, DownloadError } from '../../lib/import/download.js';
-import { createPgliteDb } from '../../server/pgliteDb.js';
+import { parseCsv } from '../../db/import/files/csv.js';
+import { mapColumns, findHeader, parseMapArgs } from '../../db/import/files/columns.js';
+import { extractPdfTable } from '../../db/import/files/pdfTable.js';
+import { downloadFile, DownloadError } from '../../db/import/files/download.js';
+import { createPgliteDb } from '../../db/connection/pgliteDb.js';
 import { migrate } from '../../db/migrate.js';
-import { loadReferenceData } from '../../db/reference.js';
-import { stageImport, approveImport, rejectImport, detectFormat, ImportError } from '../../db/pipeline.js';
-import { pmbiAdapter, parseRupees } from '../../db/importers/pmbi.js';
-import { ADAPTERS } from '../../db/importers/index.js';
+import { loadReferenceData } from '../../db/seed/reference.js';
+import { stageImport, approveImport, rejectImport, detectFormat, ImportError } from '../../db/import/pipeline.js';
+import { pmbiAdapter, parseRupees } from '../../db/import/importers/pmbi.js';
+import { ADAPTERS } from '../../db/import/importers/index.js';
 import { makePdf } from '../helpers/makePdf.js';
 
 const count = async (db, sql, params) => Number((await db.query(sql, params))[0].n);

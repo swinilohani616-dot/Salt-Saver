@@ -1,5 +1,5 @@
 /**
- * js/openingBoot.js runs as a plain script in <head>, so it cannot import js/core/openingTheme.js
+ * public/js/boot/openingBoot.js runs as a plain script in <head>, so it cannot import public/js/core/openingTheme.js
  * and repeats its rules. This runs the real boot script in a sandbox and checks it against the
  * tested rules, so the two copies cannot drift apart. (Node only: it reads the file from disk.)
  */
@@ -7,9 +7,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { OPENING_KEY, pickOpeningTheme, openingFade } from '../../js/core/openingTheme.js';
+import { OPENING_KEY, pickOpeningTheme, openingFade } from '../../public/js/core/openingTheme.js';
 
-const SOURCE = readFileSync(new URL('../../js/openingBoot.js', import.meta.url), 'utf8');
+const SOURCE = readFileSync(new URL('../../public/js/boot/openingBoot.js', import.meta.url), 'utf8');
 const BLOCKED = Symbol('storage blocked');
 
 /** Runs the boot script once; returns what it set on <html> and its scroll listener. */

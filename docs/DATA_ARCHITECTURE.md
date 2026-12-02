@@ -2,7 +2,7 @@
 
 This document describes the database-backed version of SaltSaver (November 2026). It covers India-only official data, the import pipeline, normalisation, the matching engine, the API and the frontend.
 
-The original static design is in [ARCHITECTURE.md](../ARCHITECTURE.md). That document still describes the parts that did not change: the UI structure, roles, accessibility, the storage fallback and printing.
+The original static design is in [ARCHITECTURE.md](ARCHITECTURE.md). That document still describes the parts that did not change: the UI structure, roles, accessibility, the storage fallback and printing.
 
 ## Overview
 
@@ -60,7 +60,7 @@ Rules the schema enforces:
 - Products a source stops listing are deactivated, never deleted.
 - Indexes: trigram (`pg_trgm`) on product names, ingredient names and aliases; a unique index on `ja_drug_code`; an index on `composition_key`.
 
-## Normalisation (`lib/pharma/`)
+## Normalisation (`public/shared/pharma/`)
 
 | Module | What it does |
 |---|---|
@@ -73,7 +73,7 @@ Rules the schema enforces:
 
 When a value cannot be read, it is reported as an error or warning. It is never guessed.
 
-## Matching engine (`lib/pharma/match.js`)
+## Matching engine (`public/shared/pharma/match.js`)
 
 The engine compares the user's medicine with each active Jan Aushadhi product from the official list that shares at least one ingredient.
 
@@ -91,7 +91,7 @@ The engine compares the user's medicine with each active Jan Aushadhi product fr
 
 Every result shown to users carries the line "Possible alternative only. Confirm with your doctor or pharmacist before switching medicines." Names alone never produce a match.
 
-## Search (`lib/pharma/query.js`, `server/catalog.js`, `lib/pharma/groups.js`)
+## Search (`public/shared/pharma/query.js`, `server/queries/catalog.js`, `public/shared/pharma/groups.js`)
 
 One statement answers a search, whether a brand or a salt was typed:
 
@@ -103,7 +103,7 @@ One statement answers a search, whether a brand or a salt was typed:
 
 A brand whose release type is not recorded sits with the plain form, or in a group without a release type. It is never filed under one it may not have. Packs of one medicine share a card, priced by the cheapest pack per unit, so a saving is never overstated. A demo brand is hidden when an official listing has the same brand name, strength and form.
 
-## Savings (`js/core/comparison.js`, `js/core/unitSavings.js`, `js/core/basketMath.js`)
+## Savings (`public/js/core/comparison.js`, `public/shared/core/unitSavings.js`, `public/js/core/basketMath.js`)
 
 `compareResults()` works out every comparison of a search at once, so a brand card and the generic cards under it cannot disagree. The reference is the MRP you typed for that brand, otherwise its verified MRP; with several brands, the cheapest.
 
@@ -131,7 +131,7 @@ saving %                = saving per unit / your unit price × 100      (rounded
 | `GET /api/health` | Database reachability |
 
 - **Input validation:** queries of 2–60 characters from letters, numbers and `+ - . , / % ( ) ' &`; numeric ids.
-- **Rate limiting:** 60 requests a minute per IP on search, suggest and product endpoints. The limit is held in memory, so each serverless instance counts separately.
+- **Rate limiting:** 300 requests a minute per client on search, suggest and product endpoints, and a separate 300 on `/api/health` and `/api/medicines` (both read the database on every call). A client is an IPv4 address or an IPv6 /64 block, because one home or phone can switch between the addresses of its /64. The limit is held in memory, so each serverless instance counts separately. It was 60 until 2026-12-03, which refused ordinary users after about three typed searches: the search page asks for suggestions and results at every typing pause.
 - **Errors:** friendly JSON messages. Internal details are logged, never sent to the browser.
 
 ## Frontend

@@ -12,11 +12,11 @@
 import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { createDbFromEnv, loadEnvFile } from '../server/db.js';
-import { stageImport, approveImport, rejectImport, listImports, getImport, ImportError } from '../db/pipeline.js';
-import { ADAPTERS, COMMAND_NAMES } from '../db/importers/index.js';
-import { parseMapArgs } from '../lib/import/columns.js';
-import { downloadFile } from '../lib/import/download.js';
+import { createDbFromEnv, loadEnvFile } from '../db/connection/db.js';
+import { stageImport, approveImport, rejectImport, listImports, getImport, ImportError } from '../db/import/pipeline.js';
+import { ADAPTERS, COMMAND_NAMES } from '../db/import/importers/index.js';
+import { parseMapArgs } from '../db/import/files/columns.js';
+import { downloadFile } from '../db/import/files/download.js';
 
 const REPORT_DIR = 'imports/reports';
 const INBOX_DIR = 'imports/inbox';
