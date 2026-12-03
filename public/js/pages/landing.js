@@ -34,6 +34,9 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.ScrollTrigger?.clearScrollMemory('manual');
 if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+// The setting above only applies from the next refresh: a tab opened before it (or restored by the
+// browser) is still put back down the page once. So the page also starts at the top itself.
+if (scrollY) scrollTo(0, 0);
 document.querySelectorAll('nav a[href^="#"]').forEach((link) => {
   link.addEventListener('click', (event) => {
     const target = document.getElementById(link.getAttribute('href').slice(1));
