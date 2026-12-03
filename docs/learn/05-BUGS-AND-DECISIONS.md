@@ -22,6 +22,7 @@
 | 16 | Searches stopped with "Too many searches" after about three tries | The page asks twice at every typing pause, about 20 requests a query, but the limit was 60 a minute | Limit 300 a minute | Audit, 2026-12-03 |
 | 17 | Local site showed old or demo data although `npm start` said it was running | Express 5 passes "port in use" to the start-up callback; it was ignored and "running" printed anyway | `server/listen.js`: a taken port stops the server with a message | Audit, 2026-12-03 |
 | 18 | Search, basket and home pages crashed on load, search box stuck grey | Bootstrap came from jsDelivr; when that site is slow or blocked, `window.bootstrap` is missing and `alerts.js` fails on its first line | Bootstrap and its icons served by SaltSaver (`public/assets/vendor/`) | Audit, 2026-12-03 |
+| 19 | On the deployed site the capsule opening was skipped: the page opened at the closing search | Not a Vercel problem (local did the same). The opening skips itself when the page starts part-way down, and a refresh put the page back where the visitor had scrolled, or jumped to `#find` after "Search medicines". GSAP's ScrollTrigger also kept resetting the browser's scroll setting | `landing.js`: no scroll restoring on this page (also through ScrollTrigger), in-page links leave no `#` in the address | Audit, 2026-12-03 |
 
 **Still open:** importing a second brand review file hides the brands of the first one. See [brands.js](functions/10-db-importers.md#brandsjs). It was found while writing these notes and is not fixed.
 

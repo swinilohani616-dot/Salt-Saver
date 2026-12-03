@@ -42,6 +42,11 @@ Near the bottom of the screen (the headline box), the list opens **upwards** (cl
 
 **Found while building (Step 11):** a keyboard user could reach the box while it was invisible. The `focusin` listener jumps to the end.
 
+### Every refresh starts with the opening
+- **What:** the page tells the browser not to put it back where the visitor left it (`history.scrollRestoration = 'manual'`, also through GSAP's `ScrollTrigger.clearScrollMemory('manual')`), and the top-bar links (`#find`, `#top`) jump without writing the `#` part into the address.
+- **Why:** the opening skips itself when the page starts part-way down. A refresh after scrolling, or an address ending in `#find`, landed at the closing search with no opening.
+- **Careful part:** setting `history.scrollRestoration` alone does not last: ScrollTrigger records the setting it found when it loaded and puts it back after every refresh (on load and on resize). Its own `clearScrollMemory('manual')` changes the value it puts back.
+
 ### `hurryIntro()`
 - **What:** plays the rest of the opening five times faster. If the visitor is already past the hero (a link to `#find`), it skips to the end.
 - **Why:** a visitor who scrolls, taps, presses a key or clicks into the search box wants to act now, not watch.

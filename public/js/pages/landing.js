@@ -22,6 +22,27 @@ import { capsuleHalf, createPillField } from './landingPills.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* ---------- every visit and every refresh starts with the opening ---------- */
+
+// The opening skips itself when the page starts part-way down (see "no opening, just the end state"
+// below). Browsers put a refreshed page back where the visitor left it, and an address ending in
+// #find (from the "Search medicines" button) jumps to the closing search: either way a refresh landed
+// past the opening. So this page is never scrolled back on a refresh, and its in-page links jump
+// without writing #find or #top into the address.
+// GSAP's ScrollTrigger puts back the setting it found when it loaded after each of its refreshes, so it
+// is told through its own call; the plain setting covers the page without the 3D libraries.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.ScrollTrigger?.clearScrollMemory('manual');
+if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+document.querySelectorAll('nav a[href^="#"]').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    const target = document.getElementById(link.getAttribute('href').slice(1));
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView();
+  });
+});
+
 /* ---------- search ---------- */
 
 const SEARCH_PAGE = 'search.html';
